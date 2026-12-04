@@ -77,6 +77,7 @@ import {
   SADRA_96H_ID,
   SADRA_44H_ID,
   SADRA_128H_ID,
+  SADRA_8H_WORKSHOP_SCHEDULE,
   SADRA_4H_WORKSHOP_SCHEDULE,
   SADRA_PROPOSALS,
   isSadraProposalId,
@@ -459,9 +460,9 @@ export default function App() {
         clientProjectTitle: activeProposal.recipientShortOnCover,
         scheduleSummary:
           activeProposal.protocolScheduleSummary ||
-          'جلسات ۴ ساعته کارگاهی (۰۸:۰۰ الی ۱۲:۰۰)',
+          'کارگاه عملی (۰۸:۰۰ الی ۱۷:۰۰)',
         customSchedule:
-          activeProposal.customDailySchedule || SADRA_4H_WORKSHOP_SCHEDULE,
+          activeProposal.customDailySchedule || SADRA_8H_WORKSHOP_SCHEDULE,
       };
     }
     if (protocolProfile === 'oil-gas-exec') {
@@ -1867,23 +1868,23 @@ export default function App() {
                   {
                     id: SADRA_96H_ID,
                     num: '۱',
-                    hours: '۹۶ ساعت (۲۴×۴س)',
+                    hours: '۹۶ ساعت (۱۲×۸س)',
                     title: 'بوت‌کمپ مدیران و مهندسین',
-                    ratio: '۵۰٪ CPMAI / ۵۰٪ ابزار',
+                    ratio: '۵۰٪ CPMAI / ۵۰٪ کارگاه عملی',
                   },
                   {
                     id: SADRA_44H_ID,
                     num: '۲',
                     hours: '۴۴ ساعت (۱۱×۴س)',
                     title: 'ابزارهای کاربردی در مدیریت',
-                    ratio: '۲۷٪ CPMAI / ۷۳٪ ابزار',
+                    ratio: '۱۲س متدولوژی / ۳۲س ابزار مدیریت',
                   },
                   {
                     id: SADRA_128H_ID,
                     num: '۳',
-                    hours: '۱۲۸ ساعت (۳۲×۴س)',
+                    hours: '۱۲۸ ساعت (۱۶×۸س)',
                     title: 'مفاهیم، ابزارها و متدولوژی',
-                    ratio: '۵۶٪ CPMAI / ۴۴٪ ابزار',
+                    ratio: '۹۶س هسته + ۳۲س ابزار (بدون همپوشانی)',
                   },
                 ].map((item) => {
                   const isActive = activeDocId === item.id;
