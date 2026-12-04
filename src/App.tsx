@@ -74,6 +74,14 @@ import {
   OIL_GAS_EXEC_MONDAY_SCHEDULE,
 } from './data/oilGasExecProposalData';
 import {
+  SADRA_96H_ID,
+  SADRA_44H_ID,
+  SADRA_128H_ID,
+  SADRA_4H_WORKSHOP_SCHEDULE,
+  SADRA_PROPOSALS,
+  isSadraProposalId,
+} from './data/sadraProposalsData';
+import {
   AdminDocumentEditorModal,
   CompanyResumeType,
   DocumentMetaType,
@@ -100,6 +108,7 @@ const CONN_STEPS_STORAGE_KEY = 'owj_cpmai_conn_steps_v1';
 const DIGITAL_URL_STORAGE_KEY = 'owj_cpmai_digital_url_v3';
 const ADMIN_PROPOSALS_STORAGE_KEY = 'owj_cpmai_admin_proposals_v4';
 const ADMIN_OILGAS_EXEC_STORAGE_KEY = 'owj_cpmai_admin_oilgas_exec_v7';
+const ADMIN_SADRA_STORAGE_KEY = 'owj_cpmai_admin_sadra_v1';
 const ADMIN_COMPANY_STORAGE_KEY = 'owj_cpmai_admin_company_v2';
 const ADMIN_DOCMETA_STORAGE_KEY = 'owj_cpmai_admin_docmeta_v2';
 const ADMIN_TEXTMAP_STORAGE_KEY = 'owj_cpmai_admin_textmap_v2';
@@ -157,6 +166,20 @@ const BUILD_LOCKED_DOC_ID =
       ? 'GITHUB_PAGES_AUTO_LOCK'
       : '';
 
+const IS_BUILD_SADRA_ONLY =
+  (typeof import.meta !== 'undefined' &&
+    import.meta.env?.VITE_ORG_MODE === 'sadra') ||
+  (typeof window !== 'undefined' &&
+    window.location.pathname.toLowerCase().includes('sadra'));
+
+function isSadraQueryOrUrl(): boolean {
+  if (IS_BUILD_SADRA_ONLY) return true;
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  const qProp = params.get('proposal') || '';
+  return params.get('org') === 'sadra' || isSadraProposalId(qProp);
+}
+
 function detectInitialViewMode(): ViewMode {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
@@ -199,9 +222,13 @@ function detectInitialDocId(): string {
       qProp &&
       (qProp === 'damavand' ||
         qProp === OIL_GAS_EXEC_25H_ID ||
+        isSadraProposalId(qProp) ||
         KHATAM_PROPOSALS.some((p) => p.id === qProp))
     ) {
       return qProp;
+    }
+    if (isSadraQueryOrUrl()) {
+      return SADRA_96H_ID;
     }
     const path = window.location.pathname.toLowerCase();
     if (path.includes(OIL_GAS_EXEC_25H_PROPOSAL.repoName.toLowerCase())) {
@@ -219,6 +246,9 @@ function detectInitialDocId(): string {
       return 'damavand';
     }
   }
+  if (IS_BUILD_SADRA_ONLY) {
+    return SADRA_96H_ID;
+  }
   return 'khatam-01';
 }
 
@@ -226,6 +256,8 @@ function getDefaultUrlForDoc(docId: string): string {
   if (docId === OIL_GAS_EXEC_25H_ID) {
     return OIL_GAS_EXEC_25H_PROPOSAL.githubPagesUrl;
   }
+  const sadraFound = SADRA_PROPOSALS.find((p) => p.id === docId);
+  if (sadraFound) return sadraFound.githubPagesUrl;
   const found = KHATAM_PROPOSALS.find((p) => p.id === docId);
   if (found) return found.githubPagesUrl;
   return DAMAVAND_PUBLIC_URL;
@@ -254,6 +286,9 @@ function getAutoDetectedPublicUrl(
     hostname === 'localhost' ||
     hostname === '127.0.0.1'
   ) {
+    return `${origin}${pathname}?proposal=${docId}&view=${targetView}`;
+  }
+  if (isSadraProposalId(docId)) {
     return `${origin}${pathname}?proposal=${docId}&view=${targetView}`;
   }
   if (pathname.toLowerCase().includes('khatam-cpmai-hub')) {
@@ -332,6 +367,23 @@ export default function App() {
       return OIL_GAS_EXEC_25H_PROPOSAL;
     });
 
+  const [sadraProposalsState, setSadraProposalsState] = useState<
+    KhatamProposalDocument[]
+  >(() => {
+    try {
+      const saved = localStorage.getItem(ADMIN_SADRA_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === SADRA_PROPOSALS.length) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return SADRA_PROPOSALS;
+  });
+
   const [activeDocId, setActiveDocId] = useState<string>(() =>
     detectInitialDocId()
   );
@@ -339,6 +391,7 @@ export default function App() {
     () => {
       const initId = detectInitialDocId();
       if (initId === 'damavand') return 'damavand';
+      if (isSadraProposalId(initId)) return 'active-holding';
       return 'oil-gas-exec';
     }
   );
@@ -348,8 +401,10 @@ export default function App() {
     if (activeDocId === OIL_GAS_EXEC_25H_ID) {
       return oilGasExecProposalState;
     }
+    const sadraFound = sadraProposalsState.find((p) => p.id === activeDocId);
+    if (sadraFound) return sadraFound;
     return proposalsState.find((p) => p.id === activeDocId) || null;
-  }, [proposalsState, oilGasExecProposalState, activeDocId]);
+  }, [proposalsState, oilGasExecProposalState, sadraProposalsState, activeDocId]);
 
   const [viewMode, setViewMode] = useState<ViewMode>(() =>
     detectInitialViewMode()
@@ -394,6 +449,21 @@ export default function App() {
   }, [activeDocId, viewMode]);
 
   const activeProtocolOptions = useMemo<StandaloneProtocolPdfOptions>(() => {
+    if (
+      protocolProfile === 'active-holding' &&
+      activeProposal &&
+      isSadraProposalId(activeProposal.id)
+    ) {
+      return {
+        protocolTitle: `پروتکل برگزاری کارگاه‌های هوش مصنوعی و CPMAI (${activeProposal.totalHours})`,
+        clientProjectTitle: activeProposal.recipientShortOnCover,
+        scheduleSummary:
+          activeProposal.protocolScheduleSummary ||
+          'جلسات ۴ ساعته کارگاهی (۰۸:۰۰ الی ۱۲:۰۰)',
+        customSchedule:
+          activeProposal.customDailySchedule || SADRA_4H_WORKSHOP_SCHEDULE,
+      };
+    }
     if (protocolProfile === 'oil-gas-exec') {
       return {
         protocolTitle: 'پروتکل برگزاری دوره ۲۵ ساعته هوش مصنوعی و CPMAI',
@@ -591,6 +661,20 @@ export default function App() {
         // ignore
       }
     }
+    if (isSadraProposalId(activeDocId)) {
+      const nextSadra = sadraProposalsState.map((p) =>
+        p.id === activeDocId ? deepReplaceString(p, cleanOrig, cleanNew) : p
+      );
+      setSadraProposalsState(nextSadra);
+      try {
+        localStorage.setItem(
+          ADMIN_SADRA_STORAGE_KEY,
+          JSON.stringify(nextSadra)
+        );
+      } catch {
+        // ignore
+      }
+    }
     const nextCompany = deepReplaceString(
       companyResumeState,
       cleanOrig,
@@ -635,6 +719,10 @@ export default function App() {
         ADMIN_OILGAS_EXEC_STORAGE_KEY,
         JSON.stringify(oilGasExecProposalState)
       );
+      localStorage.setItem(
+        ADMIN_SADRA_STORAGE_KEY,
+        JSON.stringify(sadraProposalsState)
+      );
     } catch {
       // ignore
     }
@@ -647,6 +735,21 @@ export default function App() {
       setOilGasExecProposalState(OIL_GAS_EXEC_25H_PROPOSAL);
       try {
         localStorage.removeItem(ADMIN_OILGAS_EXEC_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    } else if (isSadraProposalId(activeDocId)) {
+      const defaultSadra =
+        SADRA_PROPOSALS.find((p) => p.id === activeDocId) || SADRA_PROPOSALS[0];
+      const nextSadra = sadraProposalsState.map((p) =>
+        p.id === activeDocId ? defaultSadra : p
+      );
+      setSadraProposalsState(nextSadra);
+      try {
+        localStorage.setItem(
+          ADMIN_SADRA_STORAGE_KEY,
+          JSON.stringify(nextSadra)
+        );
       } catch {
         // ignore
       }
@@ -1413,7 +1516,7 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-white/10 rounded-lg">
-              {(!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
+              {!IS_BUILD_SADRA_ONLY && (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
                 <button
                   type="button"
                   onClick={() => setViewMode('hub')}
@@ -1426,7 +1529,7 @@ export default function App() {
                   <span>نمای دایره‌ای ۹ مجموعه قرارگاه</span>
                 </button>
               )}
-              {(!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
+              {!IS_BUILD_SADRA_ONLY && (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1448,6 +1551,32 @@ export default function App() {
                 >
                   <CalendarClock className="w-3.5 h-3.5" />
                   <span>دوره ۲۵ ساعته نفت و گاز</span>
+                </button>
+              )}
+              {!IS_BUILD_SADRA_ONLY && (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isSadraProposalId(activeDocId)) {
+                      handleSelectDocument(SADRA_96H_ID);
+                    }
+                    setProtocolProfile('active-holding');
+                    if (viewMode === 'hub' || viewMode === 'protocol') {
+                      setViewMode('brochure');
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                    isSadraProposalId(activeDocId) &&
+                    viewMode !== 'hub' &&
+                    viewMode !== 'protocol'
+                      ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                      : 'text-cyan-200 hover:bg-white/10 hover:text-white'
+                  }`}
+                  title="۳ پروپوزال شرکت صنعتی دریایی ایران (صدرا): ۹۶، ۴۴ و ۱۲۸ ساعته"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>پروپوزال‌های صدرا (۹۶ / ۴۴ / ۱۲۸س)</span>
                 </button>
               )}
               <button
@@ -1487,6 +1616,8 @@ export default function App() {
                 onClick={() => {
                   if (activeDocId === OIL_GAS_EXEC_25H_ID) {
                     setProtocolProfile('oil-gas-exec');
+                  } else if (isSadraProposalId(activeDocId)) {
+                    setProtocolProfile('active-holding');
                   } else if (activeDocId === 'damavand') {
                     setProtocolProfile('damavand');
                   }
@@ -1525,6 +1656,7 @@ export default function App() {
               viewMode !== 'protocol' &&
               activeProposal &&
               activeProposal.id !== OIL_GAS_EXEC_25H_ID &&
+              !isSadraProposalId(activeProposal.id) &&
               (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
                 <button
                   type="button"
@@ -1712,6 +1844,100 @@ export default function App() {
                   <Lock className="w-3.5 h-3.5" />
                   <span>قفل</span>
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dedicated 3-Proposal Switcher Strip for SADRA (96h / 44h / 128h) */}
+        {(IS_BUILD_SADRA_ONLY || isSadraProposalId(activeDocId)) && (
+          <div className="bg-[#0B253A] border-t border-cyan-400/25 px-6 lg:px-10 py-3">
+            <div className="max-w-[1320px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-black">
+                  شرکت صنعتی دریایی ایران (صدرا)
+                </span>
+                <span className="text-slate-300 font-semibold">
+                  عطف به نامه SAD-EX-۱۴۰۵-۱۱۳۳۱ (۱۴۰۵/۰۹/۰۹) · انتخاب پروپوزال:
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  {
+                    id: SADRA_96H_ID,
+                    num: '۱',
+                    hours: '۹۶ ساعت (۲۴×۴س)',
+                    title: 'بوت‌کمپ مدیران و مهندسین',
+                    ratio: '۵۰٪ CPMAI / ۵۰٪ ابزار',
+                  },
+                  {
+                    id: SADRA_44H_ID,
+                    num: '۲',
+                    hours: '۴۴ ساعت (۱۱×۴س)',
+                    title: 'ابزارهای کاربردی در مدیریت',
+                    ratio: '۲۷٪ CPMAI / ۷۳٪ ابزار',
+                  },
+                  {
+                    id: SADRA_128H_ID,
+                    num: '۳',
+                    hours: '۱۲۸ ساعت (۳۲×۴س)',
+                    title: 'مفاهیم، ابزارها و متدولوژی',
+                    ratio: '۵۶٪ CPMAI / ۴۴٪ ابزار',
+                  },
+                ].map((item) => {
+                  const isActive = activeDocId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        handleSelectDocument(item.id);
+                        setProtocolProfile('active-holding');
+                        if (viewMode === 'hub') {
+                          setViewMode('brochure');
+                        }
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`px-3.5 py-2 rounded-xl border text-right transition-all cursor-pointer flex items-center gap-2.5 ${
+                        isActive
+                          ? 'bg-gradient-to-l from-[#0284C7] to-[#37A3DC] text-white border-sky-200 shadow-md'
+                          : 'bg-white/5 hover:bg-white/15 text-slate-200 border-white/15'
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
+                          isActive
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-white/10 text-cyan-300'
+                        }`}
+                      >
+                        {item.num}
+                      </span>
+                      <div className="leading-tight">
+                        <div className="text-xs font-black flex items-center gap-1.5">
+                          <span>{item.title}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                              isActive
+                                ? 'bg-black/25 text-amber-200'
+                                : 'bg-cyan-500/20 text-cyan-200'
+                            }`}
+                          >
+                            {item.hours}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-bold block mt-0.5 ${
+                            isActive ? 'text-sky-100' : 'text-slate-400'
+                          }`}
+                        >
+                          {item.ratio}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -2026,7 +2252,8 @@ export default function App() {
                   <ClipboardCheck className="w-3.5 h-3.5" />
                   <span>پروتکل برگزاری دوره</span>
                 </button>
-                {activeDocId === OIL_GAS_EXEC_25H_ID && (
+                {(activeDocId === OIL_GAS_EXEC_25H_ID ||
+                  isSadraProposalId(activeDocId)) && (
                   <button
                     type="button"
                     onClick={() => handleCopyShareUrl('brochure')}
@@ -2054,7 +2281,8 @@ export default function App() {
                 </button>
                 {(!BUILD_LOCKED_DOC_ID || isAdminUnlocked) &&
                   activeProposal &&
-                  activeProposal.id !== OIL_GAS_EXEC_25H_ID && (
+                  activeProposal.id !== OIL_GAS_EXEC_25H_ID &&
+                  !isSadraProposalId(activeProposal.id) && (
                     <button
                       type="button"
                       onClick={() => setShowOrbitalDial((prev) => !prev)}
@@ -3446,6 +3674,27 @@ export default function App() {
                 updatedMeta,
                 customTextMap
               );
+            } else if (isSadraProposalId(updatedProp.id)) {
+              const nextSadra = sadraProposalsState.map((p) =>
+                p.id === updatedProp.id ? updatedProp : p
+              );
+              setSadraProposalsState(nextSadra);
+              try {
+                localStorage.setItem(
+                  ADMIN_SADRA_STORAGE_KEY,
+                  JSON.stringify(nextSadra)
+                );
+              } catch {
+                // ignore
+              }
+              setCompanyResumeState(updatedCompany);
+              setDocMetaState(updatedMeta);
+              persistAllAdminData(
+                proposalsState,
+                updatedCompany,
+                updatedMeta,
+                customTextMap
+              );
             } else {
               const nextProposals = proposalsState.map((p) =>
                 p.id === updatedProp.id ? updatedProp : p
@@ -3471,6 +3720,7 @@ export default function App() {
       {showOrbitalDial &&
         activeProposal &&
         activeProposal.id !== OIL_GAS_EXEC_25H_ID &&
+        !isSadraProposalId(activeProposal.id) &&
         (viewMode === 'brochure' || viewMode === 'interactive') &&
         (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) && (
           <OrbitalProposalDial

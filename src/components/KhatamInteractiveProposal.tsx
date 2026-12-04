@@ -381,7 +381,7 @@ export const KhatamInteractiveProposal: React.FC<
                   {proposal.investment.hourlyRate}
                 </strong>
                 <span className="text-xs text-slate-600 font-semibold block">
-                  بر مبنای ۹۶ ساعت تدریس (بدون بستن پک مقطوع)
+                  بر مبنای {proposal.totalHours} تدریس (بدون بستن پک مقطوع)
                 </span>
               </div>
             )}
