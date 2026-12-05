@@ -30,7 +30,24 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Configure SADRA metadata if deploying sadra-cpmai
+        if: github.event.repository.name == 'sadra-cpmai'
+        run: |
+          node -e '
+            const fs = require("fs");
+            let html = fs.readFileSync("index.html", "utf8");
+            const title = "پروپوزال‌های اختصاصی هوش مصنوعی (CPMAI) — شرکت صنعتی دریایی ایران (صدرا)";
+            const desc = "پیشنهاد ارائه خدمات برگزاری بوت‌کمپ‌های ۹۶، ۴۴ و ۱۲۸ ساعته هوش مصنوعی برای مدیران و مهندسین شرکت صنعتی دریایی ایران (صدرا) — مشاوران مدیریت کسب و کار اوج";
+            html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
+            html = html.replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${desc}" />`);
+            html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`);
+            html = html.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${desc}" />`);
+            fs.writeFileSync("index.html", html, "utf8");
+          '
+
       - name: Build web bundle
+        env:
+          VITE_ORG_MODE: ${{ github.event.repository.name == 'sadra-cpmai' && 'sadra' || '' }}
         run: npm run build
 
       - name: Upload Pages artifact

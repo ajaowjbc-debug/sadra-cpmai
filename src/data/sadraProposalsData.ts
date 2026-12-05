@@ -96,7 +96,7 @@ export const SADRA_PROPOSALS: KhatamProposalDocument[] = [
       'دوره ۹۶ ساعته (۱۲ جلسه ۸ ساعته): مدیران و مهندسین شرکت صنعتی دریایی ایران (صدرا)',
     repoName: 'sadra-cpmai',
     githubPagesUrl:
-      'https://nafa1395-ctrl.github.io/sadra-cpmai/?proposal=sadra-96h&view=brochure',
+      'https://ajaowjbc-debug.github.io/sadra-cpmai/?proposal=sadra-96h&view=brochure',
     coverImage: SADRA_CLEAN_COVER,
     separateProtocolDocument: true,
     hideProtocolNotice: true,
@@ -568,7 +568,7 @@ export const SADRA_PROPOSALS: KhatamProposalDocument[] = [
       'دوره ۴۴ ساعته (۱۱ جلسه ۴ ساعته): ابزارهای کاربردی هوش مصنوعی در مدیریت صدرا',
     repoName: 'sadra-cpmai',
     githubPagesUrl:
-      'https://nafa1395-ctrl.github.io/sadra-cpmai/?proposal=sadra-44h&view=brochure',
+      'https://ajaowjbc-debug.github.io/sadra-cpmai/?proposal=sadra-44h&view=brochure',
     coverImage: SADRA_CLEAN_COVER,
     separateProtocolDocument: true,
     hideProtocolNotice: true,
@@ -1015,7 +1015,7 @@ export const SADRA_PROPOSALS: KhatamProposalDocument[] = [
       'دوره جامع ۱۲۸ ساعته (۱۶ جلسه ۸ ساعته): مفاهیم، ابزارها و متدولوژی کاربردی CPMAI',
     repoName: 'sadra-cpmai',
     githubPagesUrl:
-      'https://nafa1395-ctrl.github.io/sadra-cpmai/?proposal=sadra-128h&view=brochure',
+      'https://ajaowjbc-debug.github.io/sadra-cpmai/?proposal=sadra-128h&view=brochure',
     coverImage: SADRA_CLEAN_COVER,
     separateProtocolDocument: true,
     hideProtocolNotice: true,
