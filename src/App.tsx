@@ -1612,29 +1612,29 @@ export default function App() {
                     : 'کاتالوگ ۸ صفحه‌ای (A4)'}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (activeDocId === OIL_GAS_EXEC_25H_ID) {
-                    setProtocolProfile('oil-gas-exec');
-                  } else if (isSadraProposalId(activeDocId)) {
-                    setProtocolProfile('active-holding');
-                  } else if (activeDocId === 'damavand') {
-                    setProtocolProfile('damavand');
-                  }
-                  setViewMode('protocol');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'protocol'
-                    ? 'bg-emerald-400 text-slate-950 shadow-sm'
-                    : 'text-emerald-200 hover:bg-white/10 hover:text-white'
-                }`}
-                title="سند مستقل پروتکل برگزاری و آغاز دوره (قابل چاپ مستقیم و PDF)"
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" />
-                <span>پروتکل برگزاری دوره (چاپ / PDF)</span>
-              </button>
+              {!IS_BUILD_SADRA_ONLY && !isSadraProposalId(activeDocId) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeDocId === OIL_GAS_EXEC_25H_ID) {
+                      setProtocolProfile('oil-gas-exec');
+                    } else if (activeDocId === 'damavand') {
+                      setProtocolProfile('damavand');
+                    }
+                    setViewMode('protocol');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === 'protocol'
+                      ? 'bg-emerald-400 text-slate-950 shadow-sm'
+                      : 'text-emerald-200 hover:bg-white/10 hover:text-white'
+                  }`}
+                  title="سند مستقل پروتکل برگزاری و آغاز دوره (قابل چاپ مستقیم و PDF)"
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                  <span>پروتکل برگزاری دوره (چاپ / PDF)</span>
+                </button>
+              )}
             </div>
 
             {viewMode !== 'hub' && (
@@ -2149,14 +2149,21 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-md bg-sky-100 text-[#0284C7] text-xs font-black">
                     {(() => {
+                      const splitExtra =
+                        activeProposal?.sessionPlan10 &&
+                        activeProposal.sessionPlan10.length > 10
+                          ? 2
+                          : 0;
                       const pgFa = (
                         22 -
                         (activeProposal?.separateProtocolDocument ? 1 : 0) -
-                        (activeProposal?.excludedCoachIds?.length ?? 0)
+                        (activeProposal?.excludedCoachIds?.length ?? 0) +
+                        splitExtra
                       )
                         .toString()
                         .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-                      return activeProposal?.separateProtocolDocument
+                      return activeProposal?.separateProtocolDocument &&
+                        !activeProposal?.hideProtocolNotice
                         ? `نسخه نهایی ${pgFa} صفحه‌ای (صفحه ۱ تا ${pgFa} · پروتکل در فایل مجزا)`
                         : `نسخه نهایی ${pgFa} صفحه‌ای (صفحه ۱ تا ${pgFa})`;
                     })()}
@@ -2164,6 +2171,10 @@ export default function App() {
                   {activeDocId === OIL_GAS_EXEC_25H_ID ? (
                     <span className="text-xs font-bold text-amber-700">
                       · دوره ویژه ۲۵ ساعته (۱۰ جلسه ۲.۵ ساعته · داده‌های فرضی آموزشی · بدون بخش پروتکل)
+                    </span>
+                  ) : isSadraProposalId(activeDocId) ? (
+                    <span className="text-xs font-bold text-cyan-800">
+                      · شرکت صنعتی دریایی ایران (صدرا) · جلد، نامه رسمی، فهرست، سرفصل‌ها و جدول کامل ابزارهای AI، کارنامه و پیشنهاد مالی
                     </span>
                   ) : (
                     <span className="text-xs font-bold text-emerald-700">
@@ -2173,14 +2184,21 @@ export default function App() {
                 </div>
                 <h2 className="text-base font-extrabold text-[#1D4760]">
                   {(() => {
+                    const splitExtra =
+                      activeProposal?.sessionPlan10 &&
+                      activeProposal.sessionPlan10.length > 10
+                        ? 2
+                        : 0;
                     const pgFa = (
                       22 -
                       (activeProposal?.separateProtocolDocument ? 1 : 0) -
-                      (activeProposal?.excludedCoachIds?.length ?? 0)
+                      (activeProposal?.excludedCoachIds?.length ?? 0) +
+                      splitExtra
                     )
                       .toString()
                       .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-                    return activeProposal?.separateProtocolDocument
+                    return activeProposal?.separateProtocolDocument &&
+                      !activeProposal?.hideProtocolNotice
                       ? `پیش‌نمایش کاتالوگ رسمی پروپوزال ${pgFa} صفحه‌ای (پروتکل شروع دوره و فصل ۶ در فایل مجزای «پروتکل»)`
                       : `پیش‌نمایش ایبوک و کاتالوگ رسمی ${pgFa} صفحه‌ای منطبق بر فرمت استاندارد (چاپ A4)`;
                   })()}
@@ -2206,14 +2224,21 @@ export default function App() {
                       <Printer className="w-3.5 h-3.5" />
                       <span>
                         {(() => {
+                          const splitExtra =
+                            activeProposal?.sessionPlan10 &&
+                            activeProposal.sessionPlan10.length > 10
+                              ? 2
+                              : 0;
                           const pgFa = (
                             22 -
                             (activeProposal?.separateProtocolDocument ? 1 : 0) -
-                            (activeProposal?.excludedCoachIds?.length ?? 0)
+                            (activeProposal?.excludedCoachIds?.length ?? 0) +
+                            splitExtra
                           )
                             .toString()
                             .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-                          return activeProposal?.separateProtocolDocument
+                          return activeProposal?.separateProtocolDocument &&
+                            !activeProposal?.hideProtocolNotice
                             ? `دانلود مستقیم PDF پروپوزال (${pgFa} صفحه)`
                             : `دانلود مستقیم PDF (${pgFa} صفحه A4)`;
                         })()}
@@ -2239,20 +2264,22 @@ export default function App() {
                     </>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeDocId === OIL_GAS_EXEC_25H_ID) {
-                      setProtocolProfile('oil-gas-exec');
-                    }
-                    setViewMode('protocol');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-3 py-2.5 text-xs font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ClipboardCheck className="w-3.5 h-3.5" />
-                  <span>پروتکل برگزاری دوره</span>
-                </button>
+                {!activeProposal?.hideProtocolNotice && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeDocId === OIL_GAS_EXEC_25H_ID) {
+                        setProtocolProfile('oil-gas-exec');
+                      }
+                      setViewMode('protocol');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="px-3 py-2.5 text-xs font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>پروتکل برگزاری دوره</span>
+                  </button>
+                )}
                 {(activeDocId === OIL_GAS_EXEC_25H_ID ||
                   isSadraProposalId(activeDocId)) && (
                   <button

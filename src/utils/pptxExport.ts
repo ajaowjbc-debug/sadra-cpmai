@@ -1612,26 +1612,47 @@ export async function exportProposalToPptx(
         : 'در حال ساخت اسلایدهای سرفصل دوره و پیشنهاد مالی...'
     );
     if (activeProposal.sessionPlan10 && activeProposal.sessionPlan10.length > 0) {
-      const halves = [
-        {
-          label: 'جلسات ۱ تا ۵ (نیمه اول دوره)',
-          items: activeProposal.sessionPlan10.slice(0, 5),
-        },
-        {
-          label: 'جلسات ۶ تا ۱۰ (نیمه دوم دوره و جمع‌بندی)',
-          items: activeProposal.sessionPlan10.slice(5, 10),
-        },
-      ];
+      const spMeta = {
+        rightBannerTitle:
+          activeProposal.sessionPlanMeta?.rightBannerTitle ||
+          'استاد ۱ · بخش متدولوژی: ۱.۲۵ ساعت در هر جلسه (۰۷:۰۰–۰۸:۱۵ · ۱۲.۵ ساعت کل)',
+        leftBannerTitle:
+          activeProposal.sessionPlanMeta?.leftBannerTitle ||
+          'استاد ۲ · بخش ابزارها و کار عملی: ۱.۲۵ ساعت در هر جلسه (۰۸:۱۵–۰۹:۳۰ · ۱۲.۵ ساعت کل)',
+        col1Header:
+          activeProposal.sessionPlanMeta?.col1Header ||
+          'استاد ۱ · متدولوژی (۱.۲۵س)',
+        col2Header:
+          activeProposal.sessionPlanMeta?.col2Header ||
+          'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
+        col3SummaryHeader:
+          activeProposal.sessionPlanMeta?.col3SummaryHeader || 'ابزارهای جلسه',
+        col3DetailedHeader:
+          activeProposal.sessionPlanMeta?.col3DetailedHeader ||
+          'خروجی هیئت‌مدیره',
+        sessionDurationShort:
+          activeProposal.sessionPlanMeta?.sessionDurationShort || '۲.۵ ساعت',
+      };
+      const allSessions = activeProposal.sessionPlan10;
+      const chunkSize = allSessions.length > 12 ? 6 : 5;
+      const halves: { label: string; items: typeof allSessions }[] = [];
+      for (let start = 0; start < allSessions.length; start += chunkSize) {
+        const end = Math.min(start + chunkSize, allSessions.length);
+        halves.push({
+          label: `جلسات ${start + 1} تا ${end} از ${allSessions.length}`,
+          items: allSessions.slice(start, end),
+        });
+      }
 
       halves.forEach((half) => {
         const slide = pptx.addSlide();
         addSlideChrome(
           slide,
           slideIdx++,
-          `خلاصه سرفصل‌ها: تفکیک استاد متدولوژی (۱.۲۵س) و استاد ابزارها (۱.۲۵س) — ${half.label}`
+          `خلاصه سرفصل‌ها و جدول ابزارها — ${half.label}`
         );
 
-        // Dual-instructor 50/50 split header bar
+        // Dual-Track Split Header Bar
         slide.addShape(pptx.ShapeType.roundRect, {
           x: 6.75,
           y: 0.92,
@@ -1641,22 +1662,19 @@ export async function exportProposalToPptx(
           line: { color: CYAN_DARK, width: 1 },
           rectRadius: 0.06,
         });
-        slide.addText(
-          'استاد ۱ · بخش متدولوژی: ۱.۲۵ ساعت در هر جلسه (۰۷:۰۰–۰۸:۱۵ · ۱۲.۵ ساعت کل)',
-          {
-            x: 6.85,
-            y: 0.95,
-            w: 5.73,
-            h: 0.42,
-            align: 'right',
-            valign: 'middle',
-            fontFace: FONT_FA,
-            fontSize: 11,
-            bold: true,
-            color: '0369A1',
-            rtlMode: true,
-          }
-        );
+        slide.addText(spMeta.rightBannerTitle, {
+          x: 6.85,
+          y: 0.95,
+          w: 5.73,
+          h: 0.42,
+          align: 'right',
+          valign: 'middle',
+          fontFace: FONT_FA,
+          fontSize: 10.5,
+          bold: true,
+          color: '0369A1',
+          rtlMode: true,
+        });
 
         slide.addShape(pptx.ShapeType.roundRect, {
           x: 0.65,
@@ -1667,43 +1685,40 @@ export async function exportProposalToPptx(
           line: { color: NAVY, width: 1 },
           rectRadius: 0.06,
         });
-        slide.addText(
-          'استاد ۲ · بخش ابزارها و کار عملی: ۱.۲۵ ساعت در هر جلسه (۰۸:۱۵–۰۹:۳۰ · ۱۲.۵ ساعت کل)',
-          {
-            x: 0.75,
-            y: 0.95,
-            w: 5.73,
-            h: 0.42,
-            align: 'right',
-            valign: 'middle',
-            fontFace: FONT_FA,
-            fontSize: 11,
-            bold: true,
-            color: NAVY,
-            rtlMode: true,
-          }
-        );
+        slide.addText(spMeta.leftBannerTitle, {
+          x: 0.75,
+          y: 0.95,
+          w: 5.73,
+          h: 0.42,
+          align: 'right',
+          valign: 'middle',
+          fontFace: FONT_FA,
+          fontSize: 10.5,
+          bold: true,
+          color: NAVY,
+          rtlMode: true,
+        });
 
         const tableRows: PptxGenJS.TableRow[] = [
           [
             {
-              text: 'خروجی هیئت‌مدیره',
+              text: spMeta.col3DetailedHeader,
               options: { fill: { color: '0B253A' }, color: 'FFFFFF', bold: true },
             },
             {
-              text: 'ابزارهای جلسه',
+              text: spMeta.col3SummaryHeader,
               options: { fill: { color: '0B253A' }, color: 'FDE047', bold: true },
             },
             {
-              text: 'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
+              text: spMeta.col2Header,
               options: { fill: { color: NAVY }, color: 'FFFFFF', bold: true },
             },
             {
-              text: 'استاد ۱ · متدولوژی (۱.۲۵س)',
+              text: spMeta.col1Header,
               options: { fill: { color: '0369A1' }, color: 'FFFFFF', bold: true },
             },
             {
-              text: 'جلسه (۲.۵س)',
+              text: `جلسه (${spMeta.sessionDurationShort})`,
               options: { fill: { color: '0B253A' }, color: 'FFFFFF', bold: true },
             },
           ],
@@ -1758,7 +1773,7 @@ export async function exportProposalToPptx(
                 options: { fill: { color: bg }, color: INK, bold: true },
               },
               {
-                text: `${s.sessionNum}\n۲.۵ ساعت`,
+                text: `${s.sessionNum}\n${spMeta.sessionDurationShort}`,
                 options: {
                   fill: { color: bg },
                   color: '0369A1',

@@ -14,7 +14,17 @@ export type AiToolId =
   | 'github'
   | 'skillmd'
   | 'aistudio'
-  | 'cursor';
+  | 'cursor'
+  | 'grok'
+  | 'copilot'
+  | 'n8n'
+  | 'make'
+  | 'python'
+  | 'sqlite'
+  | 'qwen'
+  | 'gamma'
+  | 'v0'
+  | 'dify';
 
 export interface AiToolMeta {
   id: AiToolId;
@@ -167,6 +177,106 @@ export const AI_TOOL_META: Record<AiToolId, AiToolMeta> = {
     bgClass: 'bg-slate-900/10',
     borderClass: 'border-slate-800/35',
     textClass: 'text-slate-900',
+  },
+  grok: {
+    id: 'grok',
+    label: 'Grok',
+    shortCode: 'GRK',
+    hex: '#0F172A',
+    rgb: [15 / 255, 23 / 255, 42 / 255],
+    bgClass: 'bg-slate-900/10',
+    borderClass: 'border-slate-700/40',
+    textClass: 'text-slate-900',
+  },
+  copilot: {
+    id: 'copilot',
+    label: 'Copilot 365',
+    shortCode: 'CPL',
+    hex: '#0078D4',
+    rgb: [0 / 255, 120 / 255, 212 / 255],
+    bgClass: 'bg-[#0078D4]/10',
+    borderClass: 'border-[#0078D4]/35',
+    textClass: 'text-[#005A9E]',
+  },
+  n8n: {
+    id: 'n8n',
+    label: 'n8n',
+    shortCode: 'N8N',
+    hex: '#EA4B71',
+    rgb: [234 / 255, 75 / 255, 113 / 255],
+    bgClass: 'bg-[#EA4B71]/10',
+    borderClass: 'border-[#EA4B71]/35',
+    textClass: 'text-[#BE185D]',
+  },
+  make: {
+    id: 'make',
+    label: 'Make',
+    shortCode: 'MAK',
+    hex: '#6D28D9',
+    rgb: [109 / 255, 40 / 255, 217 / 255],
+    bgClass: 'bg-[#6D28D9]/10',
+    borderClass: 'border-[#6D28D9]/35',
+    textClass: 'text-[#5B21B6]',
+  },
+  python: {
+    id: 'python',
+    label: 'Python/Colab',
+    shortCode: 'PYT',
+    hex: '#3776AB',
+    rgb: [55 / 255, 118 / 255, 171 / 255],
+    bgClass: 'bg-[#3776AB]/10',
+    borderClass: 'border-[#3776AB]/35',
+    textClass: 'text-[#1E4E79]',
+  },
+  sqlite: {
+    id: 'sqlite',
+    label: 'SQLite/SQL',
+    shortCode: 'SQL',
+    hex: '#003B57',
+    rgb: [0 / 255, 59 / 255, 87 / 255],
+    bgClass: 'bg-[#003B57]/10',
+    borderClass: 'border-[#003B57]/35',
+    textClass: 'text-[#003B57]',
+  },
+  qwen: {
+    id: 'qwen',
+    label: 'Qwen/Ollama',
+    shortCode: 'QWN',
+    hex: '#615CED',
+    rgb: [97 / 255, 92 / 255, 237 / 255],
+    bgClass: 'bg-[#615CED]/10',
+    borderClass: 'border-[#615CED]/35',
+    textClass: 'text-[#4338CA]',
+  },
+  gamma: {
+    id: 'gamma',
+    label: 'Gamma/Napkin',
+    shortCode: 'GAM',
+    hex: '#7E22CE',
+    rgb: [126 / 255, 34 / 255, 206 / 255],
+    bgClass: 'bg-[#7E22CE]/10',
+    borderClass: 'border-[#7E22CE]/35',
+    textClass: 'text-[#6B21A8]',
+  },
+  v0: {
+    id: 'v0',
+    label: 'v0 / Artifacts',
+    shortCode: 'V0',
+    hex: '#18181B',
+    rgb: [24 / 255, 24 / 255, 27 / 255],
+    bgClass: 'bg-zinc-900/10',
+    borderClass: 'border-zinc-700/35',
+    textClass: 'text-zinc-900',
+  },
+  dify: {
+    id: 'dify',
+    label: 'Dify / RAG',
+    shortCode: 'DFY',
+    hex: '#155EEF',
+    rgb: [21 / 255, 94 / 255, 239 / 255],
+    bgClass: 'bg-[#155EEF]/10',
+    borderClass: 'border-[#155EEF]/35',
+    textClass: 'text-[#1D4ED8]',
   },
 };
 
@@ -399,6 +509,102 @@ export const AiToolLogoSvg: React.FC<{ toolId: AiToolId; className?: string }> =
           <polygon points="12,4.5 18.8,8.4 18.8,15.6 12,19.5 5.2,15.6 5.2,8.4" stroke="#FFFFFF" strokeWidth="1.4" />
           <polygon points="12,4.5 18.8,8.4 12,12.2 5.2,8.4" fill="#FFFFFF" fillOpacity="0.9" />
           <polygon points="12,12.2 18.8,8.4 18.8,15.6 12,19.5" fill="#38BDF8" fillOpacity="0.85" />
+        </svg>
+      );
+
+    case 'grok':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#0F172A" />
+          <circle cx="12" cy="12" r="5.5" stroke="#FFFFFF" strokeWidth="1.8" />
+          <line x1="6.5" y1="17.5" x2="17.5" y2="6.5" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'copilot':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#0078D4" />
+          <path d="M6 12.5C6 9.5 8.5 7 12 7C15.5 7 18 9.5 18 12.5C18 15 16 17 13.5 17H10.5C8 17 6 15 6 12.5Z" fill="#FFFFFF" />
+          <circle cx="10" cy="12" r="1.4" fill="#0078D4" />
+          <circle cx="14" cy="12" r="1.4" fill="#0078D4" />
+        </svg>
+      );
+
+    case 'n8n':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#EA4B71" />
+          <circle cx="6.5" cy="12" r="2.1" fill="#FFFFFF" />
+          <circle cx="12" cy="7.8" r="2.1" fill="#FFFFFF" />
+          <circle cx="12" cy="16.2" r="2.1" fill="#FFFFFF" />
+          <circle cx="17.5" cy="12" r="2.1" fill="#FFFFFF" />
+          <path d="M8.5 12L10.3 8.8M8.5 12L10.3 15.2M13.7 8.8L15.6 12M13.7 15.2L15.6 12" stroke="#FFFFFF" strokeWidth="1.6" />
+        </svg>
+      );
+
+    case 'make':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#6D28D9" />
+          <rect x="6" y="7" width="3" height="10" rx="1" fill="#FFFFFF" />
+          <rect x="10.5" y="9" width="3" height="8" rx="1" fill="#DDD6FE" />
+          <rect x="15" y="6" width="3" height="11" rx="1" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case 'python':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#3776AB" />
+          <path d="M8.5 8.5C8.5 7 9.8 6 12 6C14.2 6 15.5 7 15.5 8.5V11H9.5C7.8 11 6.5 12.1 6.5 13.8V15.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M15.5 15.5C15.5 17 14.2 18 12 18C9.8 18 8.5 17 8.5 15.5V13H14.5C16.2 13 17.5 11.9 17.5 10.2V8.5" stroke="#FDE047" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'sqlite':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#003B57" />
+          <ellipse cx="12" cy="7.5" rx="5.5" ry="2.2" stroke="#FFFFFF" strokeWidth="1.6" />
+          <path d="M6.5 7.5V16.5C6.5 17.7 9 18.7 12 18.7C15 18.7 17.5 17.7 17.5 16.5V7.5" stroke="#FFFFFF" strokeWidth="1.6" />
+          <path d="M6.5 12C6.5 13.2 9 14.2 12 14.2C15 14.2 17.5 13.2 17.5 12" stroke="#38BDF8" strokeWidth="1.4" />
+        </svg>
+      );
+
+    case 'qwen':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#615CED" />
+          <circle cx="12" cy="11.5" r="5" stroke="#FFFFFF" strokeWidth="1.9" />
+          <path d="M14.5 14L18 17.5" stroke="#FDE047" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'gamma':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#7E22CE" />
+          <rect x="6" y="6.5" width="12" height="8" rx="1.6" stroke="#FFFFFF" strokeWidth="1.7" />
+          <path d="M8.5 18H15.5M12 14.5V18" stroke="#FDE047" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'v0':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#18181B" />
+          <path d="M6 8.5L9.5 15.5L13 8.5" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="14.5" y="8.5" width="4" height="7" rx="2" stroke="#38BDF8" strokeWidth="1.8" />
+        </svg>
+      );
+
+    case 'dify':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="5.5" fill="#155EEF" />
+          <path d="M7.5 6.5H12.5C15.5 6.5 17.5 8.8 17.5 12C17.5 15.2 15.5 17.5 12.5 17.5H7.5V6.5Z" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+          <circle cx="11.8" cy="12" r="2" fill="#FDE047" />
         </svg>
       );
   }

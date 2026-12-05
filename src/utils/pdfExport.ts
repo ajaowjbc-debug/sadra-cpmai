@@ -559,14 +559,79 @@ export async function exportProposalToVectorPdf(
   );
   const coachOffset = (hideFakouri ? 1 : 0) + (hideAslani ? 1 : 0);
   const isProtocolSeparated = Boolean(proposal?.separateProtocolDocument);
+  const hasSplitSessionPages = Boolean(
+    proposal?.sessionPlan10 && proposal.sessionPlan10.length > 10
+  );
+  const summaryExtraOffset = hasSplitSessionPages ? 1 : 0;
+  const detailedExtraOffset = hasSplitSessionPages ? 1 : 0;
   const totalPagesStr = proposal
-    ? coachOffset > 0 || isProtocolSeparated
-      ? faPage(22 - coachOffset - (isProtocolSeparated ? 1 : 0))
+    ? coachOffset > 0 || isProtocolSeparated || hasSplitSessionPages
+      ? faPage(
+          22 -
+            coachOffset -
+            (isProtocolSeparated ? 1 : 0) +
+            summaryExtraOffset +
+            detailedExtraOffset
+        )
       : TOTAL_PAGES_FA
     : '۷';
   const closingTermsPageNum = faPage(
-    21 - coachOffset - (isProtocolSeparated ? 1 : 0)
+    21 -
+      coachOffset -
+      (isProtocolSeparated ? 1 : 0) +
+      summaryExtraOffset +
+      detailedExtraOffset
   );
+  const pdfSessionMeta = {
+    summaryTitle:
+      proposal?.sessionPlanMeta?.summaryTitle ||
+      'خلاصه سرفصل‌های دوره (۱۰ جلسه ۲.۵ ساعته · جمعاً ۲۵ ساعت):',
+    scheduleBadge:
+      proposal?.sessionPlanMeta?.scheduleBadge || 'دوشنبه‌ها ۰۷:۰۰ الی ۰۹:۳۰',
+    sessionDurationShort:
+      proposal?.sessionPlanMeta?.sessionDurationShort || '۲.۵ ساعت',
+    col1Header:
+      proposal?.sessionPlanMeta?.col1Header || 'استاد ۱ · متدولوژی (۱.۲۵س)',
+    col2Header:
+      proposal?.sessionPlanMeta?.col2Header ||
+      'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
+    col3SummaryHeader:
+      proposal?.sessionPlanMeta?.col3SummaryHeader || 'ابزارهای جلسه (با لوگو)',
+    col3DetailedHeader:
+      proposal?.sessionPlanMeta?.col3DetailedHeader || 'خروجی هیئت‌مدیره',
+    rightBannerTitle:
+      proposal?.sessionPlanMeta?.rightBannerTitle ||
+      'استاد اول · بخش متدولوژی (۱.۲۵ ساعت · ۰۷:۰۰ الی ۰۸:۱۵)',
+    rightBannerSub:
+      proposal?.sessionPlanMeta?.rightBannerSub ||
+      'نیمه اول هر جلسه · سه فصل مرجع (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
+    leftBannerTitle:
+      proposal?.sessionPlanMeta?.leftBannerTitle ||
+      'استاد دوم · بخش ابزارها و کار عملی (۱.۲۵ ساعت · ۰۸:۱۵ الی ۰۹:۳۰)',
+    leftBannerSub:
+      proposal?.sessionPlanMeta?.leftBannerSub ||
+      'نیمه دوم هر جلسه · کار با ابزارهای AI (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
+    footerCol0: proposal?.sessionPlanMeta?.footerCol0 || '۱۰ جلسه',
+    footerCol1:
+      proposal?.sessionPlanMeta?.footerCol1 || 'جمع متدولوژی: ۱۲.۵ ساعت (۵۰٪)',
+    footerCol2:
+      proposal?.sessionPlanMeta?.footerCol2 || 'جمع کارگاه ابزار: ۱۲.۵ ساعت (۵۰٪)',
+    footerCol3:
+      proposal?.sessionPlanMeta?.footerCol3 ||
+      `جمع کل دوره: ${proposal?.totalHours || '۲۵ ساعت'}`,
+  };
+  const pdfSessionMidIndex = proposal?.sessionPlan10
+    ? Math.ceil(proposal.sessionPlan10.length / 2)
+    : 0;
+  const pdfSessionPart1 = proposal?.sessionPlan10
+    ? hasSplitSessionPages
+      ? proposal.sessionPlan10.slice(0, pdfSessionMidIndex)
+      : proposal.sessionPlan10
+    : [];
+  const pdfSessionPart2 =
+    proposal?.sessionPlan10 && hasSplitSessionPages
+      ? proposal.sessionPlan10.slice(pdfSessionMidIndex)
+      : [];
   const shortTitle = proposal
     ? proposal.recipientShortOnCover
     : protocolOptions?.clientProjectTitle || documentMeta.clientProject;
@@ -789,98 +854,103 @@ export async function exportProposalToVectorPdf(
     page: PDFPage,
     startY: number,
     sessions: NonNullable<KhatamProposalDocument['sessionPlan10']>,
-    mode: 'summary' | 'detailed'
+    mode: 'summary' | 'detailed',
+    options?: { showBanner?: boolean; showFooter?: boolean }
   ): number => {
+    const showBanner = options?.showBanner ?? true;
+    const showFooter = options?.showFooter ?? mode === 'summary';
     let y = startY;
 
-    // Dual-Instructor 50/50 Allocation Banner
-    const halfW = (CONTENT_W - 8) / 2;
-    const bannerH = 29;
-    // Right card: Instructor 1 (Methodology)
-    page.drawRectangle({
-      x: CONTENT_X_RIGHT - halfW,
-      y: y - bannerH,
-      width: halfW,
-      height: bannerH,
-      color: rgb(240 / 255, 249 / 255, 255 / 255),
-      borderColor: C_CYAN_DARK,
-      borderWidth: 0.8,
-    });
-    drawBidiLine(
-      page,
-      fonts.boldTitle,
-      'استاد اول · بخش متدولوژی (۱.۲۵ ساعت · ۰۷:۰۰ الی ۰۸:۱۵)',
-      {
-        xRight: CONTENT_X_RIGHT - 7,
-        y: y - 11,
-        size: 8.2,
-        color: rgb(3 / 255, 105 / 255, 161 / 255),
-      }
-    );
-    drawBidiLine(
-      page,
-      fonts.main,
-      'نیمه اول هر جلسه · سه فصل مرجع (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
-      {
-        xRight: CONTENT_X_RIGHT - 7,
-        y: y - 22.5,
-        size: 7.4,
-        color: C_SLATE,
-      }
-    );
+    if (showBanner) {
+      // Dual-Track Allocation Banner
+      const halfW = (CONTENT_W - 8) / 2;
+      const bannerH = 29;
+      // Right card: Track 1 (Methodology)
+      page.drawRectangle({
+        x: CONTENT_X_RIGHT - halfW,
+        y: y - bannerH,
+        width: halfW,
+        height: bannerH,
+        color: rgb(240 / 255, 249 / 255, 255 / 255),
+        borderColor: C_CYAN_DARK,
+        borderWidth: 0.8,
+      });
+      drawBidiLine(
+        page,
+        fonts.boldTitle,
+        pdfSessionMeta.rightBannerTitle,
+        {
+          xRight: CONTENT_X_RIGHT - 7,
+          y: y - 11,
+          size: 7.9,
+          color: rgb(3 / 255, 105 / 255, 161 / 255),
+        }
+      );
+      drawBidiLine(
+        page,
+        fonts.main,
+        pdfSessionMeta.rightBannerSub,
+        {
+          xRight: CONTENT_X_RIGHT - 7,
+          y: y - 22.5,
+          size: 7.1,
+          color: C_SLATE,
+        }
+      );
 
-    // Left card: Instructor 2 (AI Tools)
-    page.drawRectangle({
-      x: MARGIN_L,
-      y: y - bannerH,
-      width: halfW,
-      height: bannerH,
-      color: rgb(241 / 255, 245 / 255, 249 / 255),
-      borderColor: C_NAVY,
-      borderWidth: 0.8,
-    });
-    drawBidiLine(
-      page,
-      fonts.boldTitle,
-      'استاد دوم · بخش ابزارها و کار عملی (۱.۲۵ ساعت · ۰۸:۱۵ الی ۰۹:۳۰)',
-      {
-        xRight: MARGIN_L + halfW - 7,
-        y: y - 11,
-        size: 8.2,
-        color: C_NAVY,
-      }
-    );
-    drawBidiLine(
-      page,
-      fonts.main,
-      'نیمه دوم هر جلسه · کار با ابزارهای AI (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
-      {
-        xRight: MARGIN_L + halfW - 7,
-        y: y - 22.5,
-        size: 7.4,
-        color: C_SLATE,
-      }
-    );
-    y -= bannerH + 7;
+      // Left card: Track 2 (AI Tools)
+      page.drawRectangle({
+        x: MARGIN_L,
+        y: y - bannerH,
+        width: halfW,
+        height: bannerH,
+        color: rgb(241 / 255, 245 / 255, 249 / 255),
+        borderColor: C_NAVY,
+        borderWidth: 0.8,
+      });
+      drawBidiLine(
+        page,
+        fonts.boldTitle,
+        pdfSessionMeta.leftBannerTitle,
+        {
+          xRight: MARGIN_L + halfW - 7,
+          y: y - 11,
+          size: 7.9,
+          color: C_NAVY,
+        }
+      );
+      drawBidiLine(
+        page,
+        fonts.main,
+        pdfSessionMeta.leftBannerSub,
+        {
+          xRight: MARGIN_L + halfW - 7,
+          y: y - 22.5,
+          size: 7.1,
+          color: C_SLATE,
+        }
+      );
+      y -= bannerH + 7;
+    }
 
     const colWidths =
       mode === 'summary'
-        ? [48, 164, 174, 137.28] // Session | Inst 1 Methodology | Inst 2 Tools | Tool Logos
-        : [46, 146, 206, 125.28]; // Session | Inst 1 Methodology | Inst 2 Tools + Logos | Deliverable
+        ? [48, 164, 174, 137.28] // Session | Track 1 Methodology | Track 2 Tools | Tool Logos
+        : [46, 146, 206, 125.28]; // Session | Track 1 Methodology | Track 2 Tools + Logos | Deliverable
 
     const headers =
       mode === 'summary'
         ? [
             'جلسه',
-            'استاد ۱ · متدولوژی (۱.۲۵س)',
-            'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
-            'ابزارهای جلسه (با لوگو)',
+            pdfSessionMeta.col1Header,
+            pdfSessionMeta.col2Header,
+            pdfSessionMeta.col3SummaryHeader,
           ]
         : [
             'جلسه',
-            'استاد ۱ · متدولوژی (۱.۲۵س)',
-            'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
-            'خروجی هیئت‌مدیره',
+            pdfSessionMeta.col1Header,
+            pdfSessionMeta.col2Header,
+            pdfSessionMeta.col3DetailedHeader,
           ];
 
     const headerColors = [
@@ -1070,7 +1140,7 @@ export async function exportProposalToVectorPdf(
             color: C_NAVY,
             align: 'center',
           });
-          drawBidiLine(page, fonts.main, '۲.۵ ساعت', {
+          drawBidiLine(page, fonts.main, pdfSessionMeta.sessionDurationShort, {
             centerX: cellLeft + w / 2,
             y: y - padV - fSize - lh,
             size: fSize - 0.5,
@@ -1134,13 +1204,13 @@ export async function exportProposalToVectorPdf(
     });
 
     // Footer totals row (summary mode)
-    if (mode === 'summary') {
+    if (showFooter) {
       const footH = 19;
       const footTexts = [
-        '۱۰ جلسه',
-        'جمع متدولوژی: ۱۲.۵ ساعت (۵۰٪)',
-        'جمع کارگاه ابزار: ۱۲.۵ ساعت (۵۰٪)',
-        'جمع کل دوره: ۲۵ ساعت',
+        pdfSessionMeta.footerCol0,
+        pdfSessionMeta.footerCol1,
+        pdfSessionMeta.footerCol2,
+        pdfSessionMeta.footerCol3,
       ];
       let fx = CONTENT_X_RIGHT;
       for (let c = 0; c < footTexts.length; c++) {
@@ -1515,7 +1585,9 @@ export async function exportProposalToVectorPdf(
         ? [
             {
               label: 'پروتکل اجرایی سالن و زمان‌بندی جلسات کارگاه',
-              page: faPage(20 - coachOffset),
+              page: faPage(
+                20 - coachOffset + summaryExtraOffset + detailedExtraOffset
+              ),
             },
           ]
         : []),
@@ -1887,12 +1959,12 @@ export async function exportProposalToVectorPdf(
     // ==================== CHAPTERS 1-6 FOR KHATAM PROPOSAL ====================
     onProgress?.('در حال نگارش برداری فصول یک تا شش پروپوزال...');
 
-    // PAGE 11: CHAPTER 1 PART 1 (OR 10-SESSION SPLIT SUMMARY TABLE FOR STANDALONE 25H COURSE)
+    // PAGE 11: CHAPTER 1 PART 1 (OR SESSION SPLIT SUMMARY TABLE)
     {
       const page = createFramedPage(
         faPage(11 - coachOffset),
         proposal.sessionPlan10
-          ? 'خلاصه سرفصل‌های دوره · تفکیک متدولوژی و ابزارها (۱۰ جلسه ۲.۵ ساعته)'
+          ? `خلاصه سرفصل‌های دوره و جدول ابزارها${hasSplitSessionPages ? ' (بخش ۱)' : ''}`
           : 'خلاصه سرفصل‌های دوره · فصل اول (شناخت راهبردی هلدینگ)'
       );
       let y = Y_TOP_START;
@@ -1900,28 +1972,31 @@ export async function exportProposalToVectorPdf(
         drawBidiLine(
           page,
           fonts.boldTitle,
-          'خلاصه سرفصل‌های دوره (۱۰ جلسه ۲.۵ ساعته · جمعاً ۲۵ ساعت):',
+          `${pdfSessionMeta.summaryTitle}${hasSplitSessionPages ? ' (بخش اول)' : ''}`,
           {
             xRight: CONTENT_X_RIGHT,
             y,
-            size: 13.5,
+            size: 13,
             color: C_NAVY,
           }
         );
         drawBidiLine(
           page,
           fonts.boldTitle,
-          'دوشنبه‌ها ۰۷:۰۰ الی ۰۹:۳۰',
+          pdfSessionMeta.scheduleBadge,
           {
             xLeft: MARGIN_L,
             y: y + 1,
-            size: 9.2,
+            size: 8.6,
             color: C_CYAN_DARK,
             align: 'left',
           }
         );
         y -= 20;
-        drawSessionSplitTable(page, y, proposal.sessionPlan10, 'summary');
+        drawSessionSplitTable(page, y, pdfSessionPart1, 'summary', {
+          showBanner: true,
+          showFooter: !hasSplitSessionPages,
+        });
       } else {
         drawBidiLine(page, fonts.boldTitle, 'خلاصه سرفصل‌های دوره:', {
           xRight: CONTENT_X_RIGHT,
@@ -2066,10 +2141,41 @@ export async function exportProposalToVectorPdf(
       }
     }
 
+    if (hasSplitSessionPages && pdfSessionPart2.length > 0) {
+      const page = createFramedPage(
+        faPage(12 - coachOffset),
+        'خلاصه سرفصل‌های دوره و جدول ابزارها (بخش ۲)'
+      );
+      let y = Y_TOP_START;
+      drawBidiLine(
+        page,
+        fonts.boldTitle,
+        `${pdfSessionMeta.summaryTitle} (بخش دوم)`,
+        {
+          xRight: CONTENT_X_RIGHT,
+          y,
+          size: 13,
+          color: C_NAVY,
+        }
+      );
+      drawBidiLine(page, fonts.boldTitle, pdfSessionMeta.scheduleBadge, {
+        xLeft: MARGIN_L,
+        y: y + 1,
+        size: 8.6,
+        color: C_CYAN_DARK,
+        align: 'left',
+      });
+      y -= 20;
+      drawSessionSplitTable(page, y, pdfSessionPart2, 'summary', {
+        showBanner: false,
+        showFooter: true,
+      });
+    }
+
     // PAGE 12: CHAPTER 1 PART 2 — STRATEGIC CHALLENGES
     {
       const page = createFramedPage(
-        faPage(12 - coachOffset),
+        faPage(12 - coachOffset + summaryExtraOffset),
         'فصل اول (ادامه): چالش‌های راهبردی هلدینگ'
       );
       let y = Y_TOP_START;
@@ -2151,7 +2257,7 @@ export async function exportProposalToVectorPdf(
     // PAGE 13: CHAPTER 2 — ALL 7 AI PATTERNS
     {
       const page = createFramedPage(
-        faPage(13 - coachOffset),
+        faPage(13 - coachOffset + summaryExtraOffset),
         'فصل دوم: نگاشت یکپارچه الگوهای هفت‌گانه هوش مصنوعی (۱ تا ۷)'
       );
       let y = Y_TOP_START;
@@ -2223,7 +2329,7 @@ export async function exportProposalToVectorPdf(
     // PAGE 14: HEURISTIC VS AI + VECTOR KPI TABLE + ROI & GO/NO-GO
     {
       const page = createFramedPage(
-        faPage(14 - coachOffset),
+        faPage(14 - coachOffset + summaryExtraOffset),
         'شاخص‌های کلیدی عملکرد (KPI)، تحلیل بازگشت سرمایه و امکان‌سنجی'
       );
       let y = Y_TOP_START;
@@ -2474,7 +2580,7 @@ export async function exportProposalToVectorPdf(
 
     // PAGE 15: PHASES I & II
     renderPhasesPage(
-      faPage(15 - coachOffset),
+      faPage(15 - coachOffset + summaryExtraOffset),
       'فصل سوم: کاربرگ آموزشی متدولوژی PMI-CPMAI v8 (Phases I & II)',
       'فصل سوم (کاربرگ آموزشی متدولوژی PMI-CPMAI v8 - Phases I & II)',
       proposal.isStandaloneSpecialCourse
@@ -2487,7 +2593,7 @@ export async function exportProposalToVectorPdf(
 
     // PAGE 16: PHASES III & IV
     renderPhasesPage(
-      faPage(16 - coachOffset),
+      faPage(16 - coachOffset + summaryExtraOffset),
       'فصل سوم (ادامه): کاربرگ آموزشی (Phases III & IV)',
       'ادامه کاربرگ آموزشی متدولوژی PMI-CPMAI v8 - Phases III & IV',
       'تمرین عملی آماده‌سازی داده‌ها و ساخت مدل‌های شناختی با استفاده از ابزارهای آموزشی تعاملی و ابری (بدون نیاز به کدنویسی):',
@@ -2499,7 +2605,7 @@ export async function exportProposalToVectorPdf(
     // PAGE 17: PHASES V & VI + CHECKLIST
     {
       const page = createFramedPage(
-        faPage(17 - coachOffset),
+        faPage(17 - coachOffset + summaryExtraOffset),
         'فصل سوم (بخش پایانی): Phases V & VI و چک‌لیست ارزیابی'
       );
       let y = Y_TOP_START;
@@ -2603,7 +2709,7 @@ export async function exportProposalToVectorPdf(
     // PAGE 18: CHAPTER 4 — ORGANIZATIONAL CULTURE, TOOLS & READINESS
     {
       const page = createFramedPage(
-        faPage(18 - coachOffset),
+        faPage(18 - coachOffset + summaryExtraOffset),
         'فصل چهارم: فرهنگ‌سازی سازمانی، ابزارهای آموزشی و آمادگی پیش از کارگاه'
       );
       let y = Y_TOP_START;
@@ -2818,18 +2924,18 @@ export async function exportProposalToVectorPdf(
     // PAGE 19: CHAPTER 5 — CURRICULUM & CAPSTONE
     {
       const page = createFramedPage(
-        faPage(19 - coachOffset),
-        `فصل پنجم: ${proposal.curriculumTitle}`
+        faPage(19 - coachOffset + summaryExtraOffset),
+        `فصل پنجم: ${proposal.curriculumTitle}${hasSplitSessionPages ? ' (بخش ۱)' : ''}`
       );
       let y = Y_TOP_START;
       drawAccentHeading(
         page,
         fonts.boldTitle,
-        `فصل پنجم (${proposal.curriculumTitle})`,
+        `فصل پنجم (${proposal.curriculumTitle})${hasSplitSessionPages ? ' — بخش اول' : ''}`,
         {
           xRight: CONTENT_X_RIGHT,
           y,
-          size: 13,
+          size: 12.5,
           badgeColor: C_NAVY,
         }
       );
@@ -2848,7 +2954,11 @@ export async function exportProposalToVectorPdf(
       y -= 20;
 
       if (proposal.sessionPlan10 && proposal.sessionPlan10.length > 0) {
-        y = drawSessionSplitTable(page, y, proposal.sessionPlan10, 'detailed') - 8;
+        y =
+          drawSessionSplitTable(page, y, pdfSessionPart1, 'detailed', {
+            showBanner: true,
+            showFooter: false,
+          }) - 8;
       } else {
         for (const mod of proposal.modules) {
           const top = y;
@@ -2888,6 +2998,68 @@ export async function exportProposalToVectorPdf(
           y -= 16;
         }
       }
+
+      if (!hasSplitSessionPages && y > Y_BOTTOM_LIMIT + 55) {
+        page.drawLine({
+          start: { x: MARGIN_L, y: y + 6 },
+          end: { x: CONTENT_X_RIGHT, y: y + 6 },
+          thickness: 0.75,
+          color: C_BORDER,
+        });
+        y -= 10;
+        drawAccentHeading(
+          page,
+          fonts.boldTitle,
+          `خروجی جامع و مطالعه موردی پایانی (Executive Capstone):`,
+          {
+            xRight: CONTENT_X_RIGHT,
+            y,
+            size: 10.6,
+            color: C_CYAN_DARK,
+            badgeColor: C_CYAN_DARK,
+          }
+        );
+        y -= 16;
+        drawBidiLine(page, fonts.boldTitle, proposal.capstone.title, {
+          xRight: CONTENT_X_RIGHT - 10,
+          y,
+          size: 10,
+          color: C_INK,
+        });
+        y -= 16;
+        drawWrappedBidiParagraph(page, fonts.main, proposal.capstone.deliverable, {
+          xRight: CONTENT_X_RIGHT - 10,
+          y,
+          maxWidth: CONTENT_W - 10,
+          size: 9.6,
+          lineHeight: 15,
+        });
+      }
+    }
+
+    if (hasSplitSessionPages && pdfSessionPart2.length > 0) {
+      const page = createFramedPage(
+        faPage(20 - coachOffset + summaryExtraOffset),
+        `فصل پنجم (ادامه): ${proposal.curriculumTitle} (بخش ۲)`
+      );
+      let y = Y_TOP_START;
+      drawAccentHeading(
+        page,
+        fonts.boldTitle,
+        `فصل پنجم (${proposal.curriculumTitle}) — بخش دوم`,
+        {
+          xRight: CONTENT_X_RIGHT,
+          y,
+          size: 12.5,
+          badgeColor: C_NAVY,
+        }
+      );
+      y -= 20;
+      y =
+        drawSessionSplitTable(page, y, pdfSessionPart2, 'detailed', {
+          showBanner: false,
+          showFooter: false,
+        }) - 8;
 
       if (y > Y_BOTTOM_LIMIT + 55) {
         page.drawLine({
@@ -3044,7 +3216,9 @@ export async function exportProposalToVectorPdf(
         ? 'در حال ایجاد پروتکل سالن، جدول زمان‌بندی ۲۵ ساعته و خروجی‌های دوره...'
         : 'در حال ایجاد پروتکل سالن، جدول زمان‌بندی و پیشنهاد مالی...'
     );
-    const pNum = proposal ? faPage(20 - coachOffset) : '۵';
+    const pNum = proposal
+      ? faPage(20 - coachOffset + summaryExtraOffset + detailedExtraOffset)
+      : '۵';
     const activeSchedule =
       proposal?.customDailySchedule ||
       protocolOptions?.customSchedule ||

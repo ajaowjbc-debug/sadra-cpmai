@@ -1677,15 +1677,17 @@ export const KhatamInteractiveProposal: React.FC<
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg sm:text-xl font-black text-[#0B253A]">
-                    خلاصه سرفصل‌ها: جدول تفکیک متدولوژی و ابزارها در ۱۰ جلسه ۲.۵ ساعته (جمعاً ۲۵ ساعت)
+                    {proposal.sessionPlanMeta?.summaryTitle ||
+                      'خلاصه سرفصل‌ها: جدول تفکیک متدولوژی و ابزارها در ۱۰ جلسه ۲.۵ ساعته (جمعاً ۲۵ ساعت)'}
                   </h3>
                   <span className="px-3 py-1 rounded-lg bg-[#0B253A] text-amber-300 text-xs font-extrabold">
-                    دوشنبه‌ها ۰۷:۰۰ الی ۰۹:۳۰ صبح · تدریس دو استاده (۵۰٪ متدولوژی / ۵۰٪ ابزار)
+                    {proposal.sessionPlanMeta?.scheduleBadge ||
+                      'دوشنبه‌ها ۰۷:۰۰ الی ۰۹:۳۰ صبح · تدریس دو استاده (۵۰٪ متدولوژی / ۵۰٪ ابزار)'}
                   </span>
                 </div>
 
                 {/* Synthetic/Mock Data Confidentiality Assurance Strip */}
-                {proposal.separateProtocolDocument && (
+                {proposal.separateProtocolDocument && !proposal.hideProtocolNotice && (
                   <div className="rounded-xl border border-emerald-300/80 bg-emerald-50/75 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5">
                       <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -1707,31 +1709,35 @@ export const KhatamInteractiveProposal: React.FC<
                   </div>
                 )}
 
-                {/* Dual-Instructor 50/50 Allocation Banner */}
+                {/* Dual-Instructor / Dual-Track Allocation Banner */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-[#0284C7]/35 bg-sky-50/70 p-4 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg bg-[#0284C7] text-white font-black text-xs flex items-center justify-center shrink-0">
-                      استاد ۱
+                      بخش ۱
                     </div>
                     <div className="space-y-0.5">
                       <div className="text-sm font-black text-[#0B253A]">
-                        بخش اول هر جلسه: متدولوژی (۱ ساعت و ۱۵ دقیقه · ۰۷:۰۰ الی ۰۸:۱۵)
+                        {proposal.sessionPlanMeta?.rightBannerTitle ||
+                          'بخش اول هر جلسه: متدولوژی (۱ ساعت و ۱۵ دقیقه · ۰۷:۰۰ الی ۰۸:۱۵)'}
                       </div>
                       <p className="text-xs font-semibold text-slate-600 leading-relaxed">
-                        تدریس ساختارمند سه فصل مرجع (فصل ۱: هوش مصنوعی چیست؟ · فصل ۲: کاربردهای هوش مصنوعی · فصل ۳: بهترین شیوه‌ها و روش‌شناسی CPMAI) — جمعاً ۱۲.۵ ساعت در ۱۰ جلسه
+                        {proposal.sessionPlanMeta?.rightBannerSub ||
+                          'تدریس ساختارمند سه فصل مرجع (فصل ۱: هوش مصنوعی چیست؟ · فصل ۲: کاربردهای هوش مصنوعی · فصل ۳: بهترین شیوه‌ها و روش‌شناسی CPMAI) — جمعاً ۱۲.۵ ساعت در ۱۰ جلسه'}
                       </p>
                     </div>
                   </div>
                   <div className="rounded-xl border border-[#1D4760]/35 bg-[#1D4760]/[0.06] p-4 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg bg-[#0B253A] text-amber-300 font-black text-xs flex items-center justify-center shrink-0">
-                      استاد ۲
+                      بخش ۲
                     </div>
                     <div className="space-y-0.5">
                       <div className="text-sm font-black text-[#0B253A]">
-                        بخش دوم هر جلسه: ابزارها و کار عملی (۱ ساعت و ۱۵ دقیقه · ۰۸:۱۵ الی ۰۹:۳۰)
+                        {proposal.sessionPlanMeta?.leftBannerTitle ||
+                          'بخش دوم هر جلسه: ابزارها و کار عملی (۱ ساعت و ۱۵ دقیقه · ۰۸:۱۵ الی ۰۹:۳۰)'}
                       </div>
                       <p className="text-xs font-semibold text-slate-600 leading-relaxed">
-                        آموزش و کارگاه زنده روی ابزارهای هوش مصنوعی با لوگوی مشخص تا تحویل خروجی آماده هیئت‌مدیره — جمعاً ۱۲.۵ ساعت در ۱۰ جلسه
+                        {proposal.sessionPlanMeta?.leftBannerSub ||
+                          'آموزش و کارگاه زنده روی ابزارهای هوش مصنوعی با لوگوی مشخص تا تحویل خروجی آماده هیئت‌مدیره — جمعاً ۱۲.۵ ساعت در ۱۰ جلسه'}
                       </p>
                     </div>
                   </div>
@@ -1742,25 +1748,19 @@ export const KhatamInteractiveProposal: React.FC<
                     <thead>
                       <tr className="bg-[#0B253A] text-white">
                         <th className="py-3.5 px-3.5 font-bold whitespace-nowrap w-28">
-                          جلسه (۲.۵ ساعت)
+                          جلسه ({proposal.sessionPlanMeta?.sessionDurationShort || '۲.۵ ساعت'})
                         </th>
                         <th className="py-3.5 px-3.5 font-bold bg-[#0369A1] border-x border-white/15">
-                          استاد ۱ · بخش متدولوژی
-                          <span className="block text-[10.5px] font-semibold text-sky-100 mt-0.5">
-                            نیمه اول · ۱ ساعت و ۱۵ دقیقه (۰۷:۰۰–۰۸:۱۵)
-                          </span>
+                          {proposal.sessionPlanMeta?.col1Header || 'استاد ۱ · بخش متدولوژی (۱.۲۵س)'}
                         </th>
                         <th className="py-3.5 px-3.5 font-bold bg-[#1D4760] border-l border-white/15">
-                          استاد ۲ · بخش ابزارها و کار با ابزارها
-                          <span className="block text-[10.5px] font-semibold text-amber-200 mt-0.5">
-                            نیمه دوم · ۱ ساعت و ۱۵ دقیقه (۰۸:۱۵–۰۹:۳۰)
-                          </span>
+                          {proposal.sessionPlanMeta?.col2Header || 'استاد ۲ · بخش ابزارها و کار با ابزارها (۱.۲۵س)'}
                         </th>
                         <th className="py-3.5 px-3.5 font-bold whitespace-nowrap w-52">
-                          ابزارهای جلسه (با لوگو)
+                          {proposal.sessionPlanMeta?.col3SummaryHeader || 'ابزارهای جلسه (با لوگو)'}
                         </th>
                         <th className="py-3.5 px-3.5 font-bold w-52">
-                          خروجی هیئت‌مدیره
+                          {proposal.sessionPlanMeta?.col3DetailedHeader || 'خروجی هیئت‌مدیره'}
                         </th>
                       </tr>
                     </thead>
@@ -1782,7 +1782,7 @@ export const KhatamInteractiveProposal: React.FC<
                               {s.dayAndTime}
                             </span>
                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">
-                              ۱.۲۵س + ۱.۲۵س
+                              {proposal.sessionPlanMeta?.sessionTimingBadge || '۱.۲۵س + ۱.۲۵س'}
                             </span>
                           </td>
                           <td className="py-3.5 px-3.5 align-top leading-relaxed border-x border-slate-100">
@@ -1819,19 +1819,19 @@ export const KhatamInteractiveProposal: React.FC<
                     <tfoot>
                       <tr className="bg-[#0B253A] text-white font-extrabold text-xs">
                         <td className="py-3 px-3.5 whitespace-nowrap">
-                          جمع کل: ۱۰ جلسه
+                          {proposal.sessionPlanMeta?.footerCol0 || 'جمع کل: ۱۰ جلسه'}
                         </td>
                         <td className="py-3 px-3.5 bg-[#0369A1]/90 border-x border-white/15">
-                          استاد متدولوژی: ۱۲.۵ ساعت (۵۰٪ · فصول ۱ تا ۳)
+                          {proposal.sessionPlanMeta?.footerCol1 || 'استاد متدولوژی: ۱۲.۵ ساعت (۵۰٪ · فصول ۱ تا ۳)'}
                         </td>
                         <td className="py-3 px-3.5 bg-[#1D4760]/90 border-l border-white/15">
-                          استاد ابزارها: ۱۲.۵ ساعت (۵۰٪ · کارگاه عملی)
+                          {proposal.sessionPlanMeta?.footerCol2 || 'استاد ابزارها: ۱۲.۵ ساعت (۵۰٪ · کارگاه عملی)'}
                         </td>
                         <td className="py-3 px-3.5 text-sky-200">
-                          مجموع کل دوره: ۲۵ ساعت
+                          {proposal.sessionPlanMeta?.footerCol3 || `مجموع کل دوره: ${proposal.totalHours}`}
                         </td>
                         <td className="py-3 px-3.5 text-amber-300">
-                          بسته ۹ خروجی هیئت‌مدیره
+                          {proposal.hideProtocolNotice ? 'خروجی‌های کاربردی هر جلسه' : 'بسته ۹ خروجی هیئت‌مدیره'}
                         </td>
                       </tr>
                     </tfoot>
@@ -1865,7 +1865,7 @@ export const KhatamInteractiveProposal: React.FC<
                   تمرین کارگاهی و مطالعه موردی پایانی (Educational Case Study): {proposal.capstone.title}
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
-                  {onOpenProtocol && (
+                  {onOpenProtocol && !proposal.hideProtocolNotice && (
                     <button
                       type="button"
                       onClick={onOpenProtocol}

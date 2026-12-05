@@ -102,8 +102,27 @@ export interface KhatamProposalDocument {
   isStandaloneSpecialCourse?: boolean;
   hideFinancialFee?: boolean;
   separateProtocolDocument?: boolean;
+  hideProtocolNotice?: boolean;
   excludedCoachIds?: string[];
   executiveGoalStatement?: string;
+  sessionPlanMeta?: {
+    summaryTitle: string;
+    scheduleBadge: string;
+    sessionDurationShort: string;
+    col1Header: string;
+    col2Header: string;
+    col3SummaryHeader: string;
+    col3DetailedHeader: string;
+    leftBannerTitle: string;
+    leftBannerSub: string;
+    rightBannerTitle: string;
+    rightBannerSub: string;
+    footerCol0: string;
+    footerCol1: string;
+    footerCol2: string;
+    footerCol3: string;
+    sessionTimingBadge?: string;
+  };
   sessionPlan10?: {
     sessionNum: string;
     dayAndTime: string;

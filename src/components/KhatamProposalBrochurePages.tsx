@@ -264,13 +264,79 @@ export const KhatamProposalBrochurePages: React.FC<
   );
   const coachOffset = (hideFakouri ? 1 : 0) + (hideAslani ? 1 : 0);
   const isProtocolSeparated = Boolean(proposal.separateProtocolDocument);
+  const hasSplitSessionPages = Boolean(
+    proposal.sessionPlan10 && proposal.sessionPlan10.length > 10
+  );
+  const summaryExtraOffset = hasSplitSessionPages ? 1 : 0;
+  const detailedExtraOffset = hasSplitSessionPages ? 1 : 0;
   const totalPagesStr =
-    coachOffset > 0 || isProtocolSeparated
-      ? faPage(22 - coachOffset - (isProtocolSeparated ? 1 : 0))
+    coachOffset > 0 || isProtocolSeparated || hasSplitSessionPages
+      ? faPage(
+          22 -
+            coachOffset -
+            (isProtocolSeparated ? 1 : 0) +
+            summaryExtraOffset +
+            detailedExtraOffset
+        )
       : TOTAL_BROCHURE_PAGES;
   const closingTermsPageNum = faPage(
-    21 - coachOffset - (isProtocolSeparated ? 1 : 0)
+    21 -
+      coachOffset -
+      (isProtocolSeparated ? 1 : 0) +
+      summaryExtraOffset +
+      detailedExtraOffset
   );
+
+  const sessionMeta = {
+    summaryTitle:
+      proposal.sessionPlanMeta?.summaryTitle ||
+      'خلاصه سرفصل‌های دوره (۱۰ جلسه ۲.۵ ساعته · جمعاً ۲۵ ساعت)',
+    scheduleBadge:
+      proposal.sessionPlanMeta?.scheduleBadge || 'دوشنبه‌ها ۰۷:۰۰ تا ۰۹:۳۰',
+    sessionDurationShort:
+      proposal.sessionPlanMeta?.sessionDurationShort || '۲.۵ ساعت',
+    col1Header:
+      proposal.sessionPlanMeta?.col1Header || 'استاد ۱ · متدولوژی (۱.۲۵س)',
+    col2Header:
+      proposal.sessionPlanMeta?.col2Header ||
+      'استاد ۲ · ابزارها و کار عملی (۱.۲۵س)',
+    col3SummaryHeader:
+      proposal.sessionPlanMeta?.col3SummaryHeader || 'ابزارهای جلسه (با لوگو)',
+    col3DetailedHeader:
+      proposal.sessionPlanMeta?.col3DetailedHeader || 'خروجی هیئت‌مدیره',
+    rightBannerTitle:
+      proposal.sessionPlanMeta?.rightBannerTitle ||
+      'استاد اول · بخش متدولوژی (۱.۲۵ ساعت · ۰۷:۰۰ الی ۰۸:۱۵)',
+    rightBannerSub:
+      proposal.sessionPlanMeta?.rightBannerSub ||
+      'نیمه اول هر جلسه · سه فصل مرجع (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
+    leftBannerTitle:
+      proposal.sessionPlanMeta?.leftBannerTitle ||
+      'استاد دوم · بخش ابزارها و کار عملی (۱.۲۵ ساعت · ۰۸:۱۵ الی ۰۹:۳۰)',
+    leftBannerSub:
+      proposal.sessionPlanMeta?.leftBannerSub ||
+      'نیمه دوم هر جلسه · کار با ابزارهای AI (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)',
+    footerCol0: proposal.sessionPlanMeta?.footerCol0 || '۱۰ جلسه',
+    footerCol1:
+      proposal.sessionPlanMeta?.footerCol1 || 'جمع متدولوژی: ۱۲.۵ ساعت (۵۰٪)',
+    footerCol2:
+      proposal.sessionPlanMeta?.footerCol2 || 'جمع کارگاه ابزار: ۱۲.۵ ساعت (۵۰٪)',
+    footerCol3:
+      proposal.sessionPlanMeta?.footerCol3 ||
+      `جمع کل دوره: ${proposal.totalHours}`,
+  };
+  const sessionMidIndex = proposal.sessionPlan10
+    ? Math.ceil(proposal.sessionPlan10.length / 2)
+    : 0;
+  const sessionPart1 = proposal.sessionPlan10
+    ? hasSplitSessionPages
+      ? proposal.sessionPlan10.slice(0, sessionMidIndex)
+      : proposal.sessionPlan10
+    : [];
+  const sessionPart2 =
+    proposal.sessionPlan10 && hasSplitSessionPages
+      ? proposal.sessionPlan10.slice(sessionMidIndex)
+      : [];
 
   const tocEntries = [
     { label: 'فهرست', page: '۴' },
@@ -300,7 +366,9 @@ export const KhatamProposalBrochurePages: React.FC<
       ? [
           {
             label: 'پروتکل اجرایی سالن و زمان‌بندی جلسات کارگاه',
-            page: faPage(20 - coachOffset),
+            page: faPage(
+              20 - coachOffset + summaryExtraOffset + detailedExtraOffset
+            ),
           },
         ]
       : []),
@@ -1027,54 +1095,55 @@ export const KhatamProposalBrochurePages: React.FC<
             {proposal.sessionPlan10 ? (
               <>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-[#1D4760] pb-1.5">
-                  <h2 className="text-[18.5px] font-black text-[#0F172A]">
-                    خلاصه سرفصل‌های دوره (۱۰ جلسه ۲.۵ ساعته · جمعاً ۲۵ ساعت)
+                  <h2 className="text-[17.5px] font-black text-[#0F172A]">
+                    {sessionMeta.summaryTitle}
+                    {hasSplitSessionPages ? ' — بخش اول' : ''}
                   </h2>
                   <span className="px-2 py-0.5 rounded bg-[#0B253A] text-amber-300 text-[10px] font-black whitespace-nowrap">
-                    دوشنبه‌ها ۰۷:۰۰ تا ۰۹:۳۰
+                    {sessionMeta.scheduleBadge}
                   </span>
                 </div>
 
-                {/* Dual-Instructor 50/50 Split Strip */}
+                {/* Dual-Track Allocation Strip */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-[#0284C7]/40 bg-sky-50/80 px-2.5 py-1.5">
-                    <div className="text-[11px] font-black text-[#0369A1]">
-                      استاد اول · بخش متدولوژی (۱.۲۵ ساعت · ۰۷:۰۰ الی ۰۸:۱۵)
+                    <div className="text-[10.5px] font-black text-[#0369A1]">
+                      {sessionMeta.rightBannerTitle}
                     </div>
-                    <div className="text-[9.5px] font-bold text-slate-700">
-                      نیمه اول هر جلسه · سه فصل مرجع (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)
+                    <div className="text-[9.2px] font-bold text-slate-700">
+                      {sessionMeta.rightBannerSub}
                     </div>
                   </div>
                   <div className="rounded-lg border border-[#1D4760]/40 bg-[#1D4760]/[0.06] px-2.5 py-1.5">
-                    <div className="text-[11px] font-black text-[#1D4760]">
-                      استاد دوم · بخش ابزارها و کار عملی (۱.۲۵ ساعت · ۰۸:۱۵ الی ۰۹:۳۰)
+                    <div className="text-[10.5px] font-black text-[#1D4760]">
+                      {sessionMeta.leftBannerTitle}
                     </div>
-                    <div className="text-[9.5px] font-bold text-slate-700">
-                      نیمه دوم هر جلسه · کار با ابزارهای AI (تجمعی ۱۲.۵ ساعت · ۵۰٪ دوره)
+                    <div className="text-[9.2px] font-bold text-slate-700">
+                      {sessionMeta.leftBannerSub}
                     </div>
                   </div>
                 </div>
 
-                {/* 10-Session Split Table with Tool Logos */}
-                <table className="w-full text-right border-collapse text-[9.5px] border border-slate-200">
+                {/* Session Split Table with Tool Logos */}
+                <table className="w-full text-right border-collapse text-[9.3px] border border-slate-200">
                   <thead>
                     <tr className="bg-[#0B253A] text-white">
                       <th className="py-1.5 px-1.5 font-black w-14 text-center">
                         جلسه
                       </th>
                       <th className="py-1.5 px-2 font-black bg-[#0369A1] w-[31%]">
-                        استاد ۱ · متدولوژی (۱.۲۵س)
+                        {sessionMeta.col1Header}
                       </th>
                       <th className="py-1.5 px-2 font-black bg-[#1D4760] w-[33%]">
-                        استاد ۲ · ابزارها و کار عملی (۱.۲۵س)
+                        {sessionMeta.col2Header}
                       </th>
                       <th className="py-1.5 px-2 font-black w-[27%]">
-                        ابزارهای جلسه (با لوگو)
+                        {sessionMeta.col3SummaryHeader}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {proposal.sessionPlan10.map((s, idx) => (
+                    {sessionPart1.map((s, idx) => (
                       <tr
                         key={idx}
                         className={
@@ -1086,7 +1155,7 @@ export const KhatamProposalBrochurePages: React.FC<
                         <td className="py-1.5 px-1.5 text-center align-top whitespace-nowrap font-black text-[#0B253A]">
                           {s.sessionNum}
                           <span className="block text-[8.5px] font-bold text-[#0284C7] font-mono-num">
-                            ۲.۵ ساعت
+                            {sessionMeta.sessionDurationShort}
                           </span>
                         </td>
                         <td className="py-1.5 px-2 align-top leading-[1.45] border-x border-slate-200/70">
@@ -1114,20 +1183,24 @@ export const KhatamProposalBrochurePages: React.FC<
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot>
-                    <tr className="bg-[#0B253A] text-white font-black text-[9.5px]">
-                      <td className="py-1.5 px-1.5 text-center">۱۰ جلسه</td>
-                      <td className="py-1.5 px-2 bg-[#0369A1]">
-                        جمع متدولوژی: ۱۲.۵ ساعت (۵۰٪)
-                      </td>
-                      <td className="py-1.5 px-2 bg-[#1D4760]">
-                        جمع کارگاه ابزار: ۱۲.۵ ساعت (۵۰٪)
-                      </td>
-                      <td className="py-1.5 px-2 text-amber-300">
-                        جمع کل دوره: ۲۵ ساعت
-                      </td>
-                    </tr>
-                  </tfoot>
+                  {!hasSplitSessionPages && (
+                    <tfoot>
+                      <tr className="bg-[#0B253A] text-white font-black text-[9.5px]">
+                        <td className="py-1.5 px-1.5 text-center">
+                          {sessionMeta.footerCol0}
+                        </td>
+                        <td className="py-1.5 px-2 bg-[#0369A1]">
+                          {sessionMeta.footerCol1}
+                        </td>
+                        <td className="py-1.5 px-2 bg-[#1D4760]">
+                          {sessionMeta.footerCol2}
+                        </td>
+                        <td className="py-1.5 px-2 text-amber-300">
+                          {sessionMeta.footerCol3}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
                 </table>
               </>
             ) : (
@@ -1225,9 +1298,107 @@ export const KhatamProposalBrochurePages: React.FC<
           </div>
         </BrochurePageFrame>
 
+        {hasSplitSessionPages && (
+          <BrochurePageFrame
+            pageNum={faPage(12 - coachOffset)}
+            proposalTitle={proposal.recipientShortOnCover}
+            sectionLabel="خلاصه سرفصل‌های دوره و جدول ابزارها (ادامه)"
+            organizationName={documentMeta.organization}
+            website={documentMeta.website}
+            digitalUrl={digitalUrl}
+          >
+            <div className="flex-1 min-h-0 flex flex-col justify-start gap-3 text-[#0F172A]">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#1D4760] pb-1.5">
+                <h2 className="text-[17.5px] font-black text-[#0F172A]">
+                  {sessionMeta.summaryTitle} — بخش دوم
+                </h2>
+                <span className="px-2 py-0.5 rounded bg-[#0B253A] text-amber-300 text-[10px] font-black whitespace-nowrap">
+                  {sessionMeta.scheduleBadge}
+                </span>
+              </div>
+
+              <table className="w-full text-right border-collapse text-[9.3px] border border-slate-200">
+                <thead>
+                  <tr className="bg-[#0B253A] text-white">
+                    <th className="py-1.5 px-1.5 font-black w-14 text-center">
+                      جلسه
+                    </th>
+                    <th className="py-1.5 px-2 font-black bg-[#0369A1] w-[31%]">
+                      {sessionMeta.col1Header}
+                    </th>
+                    <th className="py-1.5 px-2 font-black bg-[#1D4760] w-[33%]">
+                      {sessionMeta.col2Header}
+                    </th>
+                    <th className="py-1.5 px-2 font-black w-[27%]">
+                      {sessionMeta.col3SummaryHeader}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessionPart2.map((s, idx) => (
+                    <tr
+                      key={idx}
+                      className={
+                        idx % 2 === 0
+                          ? 'bg-white border-b border-slate-200/90'
+                          : 'bg-[#F3F9FD] border-b border-slate-200/90'
+                      }
+                    >
+                      <td className="py-1.5 px-1.5 text-center align-top whitespace-nowrap font-black text-[#0B253A]">
+                        {s.sessionNum}
+                        <span className="block text-[8.5px] font-bold text-[#0284C7] font-mono-num">
+                          {sessionMeta.sessionDurationShort}
+                        </span>
+                      </td>
+                      <td className="py-1.5 px-2 align-top leading-[1.45] border-x border-slate-200/70">
+                        <span className="font-black text-[#0369A1] block text-[9px]">
+                          {s.methodologyChapter || s.partLabel}
+                        </span>
+                        <span className="font-bold text-[#0F172A] block">
+                          {s.methodologyTopic || s.title}
+                        </span>
+                      </td>
+                      <td className="py-1.5 px-2 align-top leading-[1.45] border-l border-slate-200/70">
+                        <span className="font-bold text-[#0F172A] block">
+                          {s.toolsTopic || s.title}
+                        </span>
+                      </td>
+                      <td className="py-1.5 px-1.5 align-top">
+                        {s.toolIds && s.toolIds.length > 0 ? (
+                          <AiToolBadgeList toolIds={s.toolIds} size="xs" />
+                        ) : (
+                          <span className="text-[9px] font-bold text-slate-600">
+                            {s.tools}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-[#0B253A] text-white font-black text-[9.5px]">
+                    <td className="py-1.5 px-1.5 text-center">
+                      {sessionMeta.footerCol0}
+                    </td>
+                    <td className="py-1.5 px-2 bg-[#0369A1]">
+                      {sessionMeta.footerCol1}
+                    </td>
+                    <td className="py-1.5 px-2 bg-[#1D4760]">
+                      {sessionMeta.footerCol2}
+                    </td>
+                    <td className="py-1.5 px-2 text-amber-300">
+                      {sessionMeta.footerCol3}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </BrochurePageFrame>
+        )}
+
         {/* ==================== PAGE 12: CHAPTER 1 PART 2 — STRATEGIC CHALLENGES ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(12 - coachOffset)}
+          pageNum={faPage(12 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل اول (ادامه): چالش‌های راهبردی هلدینگ"
           organizationName={documentMeta.organization}
@@ -1303,7 +1474,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 13: CHAPTER 2 — ALL 7 AI PATTERNS UNIFIED ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(13 - coachOffset)}
+          pageNum={faPage(13 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل دوم: نگاشت یکپارچه الگوهای هفت‌گانه هوش مصنوعی (۱ تا ۷)"
           organizationName={documentMeta.organization}
@@ -1362,7 +1533,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 14: CHAPTER 2 PART 2 — HEURISTIC VS AI + KPIs + ROI & GO/NO-GO ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(14 - coachOffset)}
+          pageNum={faPage(14 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="شاخص‌های کلیدی عملکرد (KPI)، تحلیل بازگشت سرمایه و امکان‌سنجی"
           organizationName={documentMeta.organization}
@@ -1471,7 +1642,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 15: CHAPTER 3 PART 1 — CPMAI v8 (PHASES I & II) ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(15 - coachOffset)}
+          pageNum={faPage(15 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل سوم: کاربرگ آموزشی متدولوژی PMI-CPMAI v8 (Phases I & II)"
           organizationName={documentMeta.organization}
@@ -1555,7 +1726,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 16: CHAPTER 3 PART 2 — CPMAI v8 (PHASES III & IV) ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(16 - coachOffset)}
+          pageNum={faPage(16 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل سوم (ادامه): کاربرگ آموزشی (Phases III & IV)"
           organizationName={documentMeta.organization}
@@ -1629,7 +1800,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 17: CHAPTER 3 PART 3 — PHASES V & VI + READINESS CHECKLIST ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(17 - coachOffset)}
+          pageNum={faPage(17 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل سوم (بخش پایانی): Phases V & VI و چک‌لیست ارزیابی"
           organizationName={documentMeta.organization}
@@ -1697,7 +1868,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 18: CHAPTER 4 — ORGANIZATIONAL CULTURE, TOOLS & READINESS PROTOCOL ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(18 - coachOffset)}
+          pageNum={faPage(18 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل چهارم: فرهنگ‌سازی سازمانی، ابزارهای آموزشی و آمادگی پیش از کارگاه"
           organizationName={documentMeta.organization}
@@ -1814,7 +1985,7 @@ export const KhatamProposalBrochurePages: React.FC<
 
         {/* ==================== PAGE 19: CHAPTER 5 — CURRICULUM & CAPSTONE ==================== */}
         <BrochurePageFrame
-          pageNum={faPage(19 - coachOffset)}
+          pageNum={faPage(19 - coachOffset + summaryExtraOffset)}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel={`فصل پنجم: ${proposal.curriculumTitle}`}
           organizationName={documentMeta.organization}
@@ -1827,6 +1998,7 @@ export const KhatamProposalBrochurePages: React.FC<
                 <span className="font-normal text-[16px]">❑</span>
                 <span>
                   فصل پنجم ({proposal.curriculumTitle})
+                  {hasSplitSessionPages ? ' — بخش اول' : ''}
                 </span>
               </h3>
               <p className="text-[12.5px] font-bold text-[#0284C7] pr-6">
@@ -1843,18 +2015,18 @@ export const KhatamProposalBrochurePages: React.FC<
                         جلسه
                       </th>
                       <th className="py-1.5 px-1.5 font-black bg-[#0369A1] w-[27%]">
-                        استاد ۱ · متدولوژی (۱.۲۵س)
+                        {sessionMeta.col1Header}
                       </th>
                       <th className="py-1.5 px-1.5 font-black bg-[#1D4760] w-[39%]">
-                        استاد ۲ · ابزارها و کار عملی (۱.۲۵س)
+                        {sessionMeta.col2Header}
                       </th>
                       <th className="py-1.5 px-1.5 font-black w-[24%]">
-                        خروجی هیئت‌مدیره
+                        {sessionMeta.col3DetailedHeader}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {proposal.sessionPlan10.map((s, idx) => (
+                    {sessionPart1.map((s, idx) => (
                       <tr
                         key={idx}
                         className={
@@ -1866,7 +2038,7 @@ export const KhatamProposalBrochurePages: React.FC<
                         <td className="py-1 px-1.5 font-black text-[#0B253A] text-center whitespace-nowrap align-top">
                           {s.sessionNum}
                           <span className="block text-[8px] font-bold text-[#0284C7] font-mono-num">
-                            ۲.۵س
+                            {sessionMeta.sessionDurationShort}
                           </span>
                         </td>
                         <td className="py-1 px-1.5 align-top leading-[1.4] border-x border-slate-200/60">
@@ -1918,25 +2090,127 @@ export const KhatamProposalBrochurePages: React.FC<
               </div>
             )}
 
-            <div className="space-y-1.5 pt-2.5 border-t border-slate-300">
-              <h4 className="text-[14.5px] font-black text-[#0284C7]">
-                ❖ خروجی جامع و مطالعه موردی پایانی (
-                <bdi dir="ltr" className="font-latin">
-                  Executive Capstone
-                </bdi>
-                ): {proposal.capstone.title}
-              </h4>
-              <p className="text-[13px] font-bold leading-[1.85] text-justify pr-4 text-[#0F172A]">
-                {proposal.capstone.deliverable}
-              </p>
-            </div>
+            {!hasSplitSessionPages && (
+              <div className="space-y-1.5 pt-2.5 border-t border-slate-300">
+                <h4 className="text-[14.5px] font-black text-[#0284C7]">
+                  ❖ خروجی جامع و مطالعه موردی پایانی (
+                  <bdi dir="ltr" className="font-latin">
+                    Executive Capstone
+                  </bdi>
+                  ): {proposal.capstone.title}
+                </h4>
+                <p className="text-[13px] font-bold leading-[1.85] text-justify pr-4 text-[#0F172A]">
+                  {proposal.capstone.deliverable}
+                </p>
+              </div>
+            )}
           </div>
         </BrochurePageFrame>
+
+        {hasSplitSessionPages && proposal.sessionPlan10 && (
+          <BrochurePageFrame
+            pageNum={faPage(20 - coachOffset + summaryExtraOffset)}
+            proposalTitle={proposal.recipientShortOnCover}
+            sectionLabel={`فصل پنجم (ادامه): ${proposal.curriculumTitle}`}
+            organizationName={documentMeta.organization}
+            website={documentMeta.website}
+            digitalUrl={digitalUrl}
+          >
+            <div className="flex-1 min-h-0 flex flex-col justify-start gap-3.5 text-[#0F172A]">
+              <div className="space-y-1">
+                <h3 className="text-[17.5px] font-black text-[#0F172A] flex items-center gap-2">
+                  <span className="font-normal text-[16px]">❑</span>
+                  <span>
+                    فصل پنجم ({proposal.curriculumTitle}) — بخش دوم
+                  </span>
+                </h3>
+              </div>
+
+              <div className="space-y-2">
+                <table className="w-full text-right border-collapse text-[9.3px] border border-slate-200">
+                  <thead>
+                    <tr className="bg-[#0B253A] text-white">
+                      <th className="py-1.5 px-1.5 font-black w-12 text-center">
+                        جلسه
+                      </th>
+                      <th className="py-1.5 px-1.5 font-black bg-[#0369A1] w-[27%]">
+                        {sessionMeta.col1Header}
+                      </th>
+                      <th className="py-1.5 px-1.5 font-black bg-[#1D4760] w-[39%]">
+                        {sessionMeta.col2Header}
+                      </th>
+                      <th className="py-1.5 px-1.5 font-black w-[24%]">
+                        {sessionMeta.col3DetailedHeader}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessionPart2.map((s, idx) => (
+                      <tr
+                        key={idx}
+                        className={
+                          idx % 2 === 0
+                            ? 'bg-[#F3F9FD] border-b border-slate-200/80'
+                            : 'bg-white border-b border-slate-200/80'
+                        }
+                      >
+                        <td className="py-1 px-1.5 font-black text-[#0B253A] text-center whitespace-nowrap align-top">
+                          {s.sessionNum}
+                          <span className="block text-[8px] font-bold text-[#0284C7] font-mono-num">
+                            {sessionMeta.sessionDurationShort}
+                          </span>
+                        </td>
+                        <td className="py-1 px-1.5 align-top leading-[1.4] border-x border-slate-200/60">
+                          <span className="font-black text-[#0369A1] block text-[8.8px]">
+                            {s.methodologyChapter || s.partLabel}
+                          </span>
+                          <span className="font-bold text-[#0F172A] block">
+                            {s.methodologyTopic || s.title}
+                          </span>
+                        </td>
+                        <td className="py-1 px-1.5 align-top leading-[1.4] border-l border-slate-200/60 space-y-1">
+                          <span className="font-bold text-[#1D4760] block">
+                            {s.toolsTopic || s.title}
+                          </span>
+                          {s.toolIds && s.toolIds.length > 0 ? (
+                            <AiToolBadgeList toolIds={s.toolIds} size="xs" />
+                          ) : (
+                            <span className="text-[8.5px] font-bold text-slate-600 block">
+                              ابزار: {s.tools}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-1 px-1.5 font-bold text-slate-800 align-top leading-[1.4]">
+                          {s.deliverable}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-300">
+                <h4 className="text-[14.5px] font-black text-[#0284C7]">
+                  ❖ خروجی جامع و مطالعه موردی پایانی (
+                  <bdi dir="ltr" className="font-latin">
+                    Executive Capstone
+                  </bdi>
+                  ): {proposal.capstone.title}
+                </h4>
+                <p className="text-[13px] font-bold leading-[1.85] text-justify pr-4 text-[#0F172A]">
+                  {proposal.capstone.deliverable}
+                </p>
+              </div>
+            </div>
+          </BrochurePageFrame>
+        )}
 
         {/* ==================== PAGE 20: CHAPTER 6 — CLASSROOM PROTOCOL & DAILY SCHEDULE (OMITTED WHEN SEPARATED INTO STANDALONE PROTOCOL FILE) ==================== */}
         {!isProtocolSeparated && (
         <BrochurePageFrame
-          pageNum={faPage(20 - coachOffset)}
+          pageNum={faPage(
+            20 - coachOffset + summaryExtraOffset + detailedExtraOffset
+          )}
           proposalTitle={proposal.recipientShortOnCover}
           sectionLabel="فصل ششم: پروتکل اجرایی سالن آموزشی و زمان‌بندی روزانه"
           organizationName={documentMeta.organization}
