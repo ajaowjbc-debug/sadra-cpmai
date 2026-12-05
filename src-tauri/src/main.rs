@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    owj_khatam_cpmai_lib::run()
+    sadra_cpmai_secure_lib::run()
 }

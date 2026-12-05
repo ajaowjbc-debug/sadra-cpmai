@@ -125,3 +125,25 @@
     break-after: auto;
   }
 }
+
+/* ==================== SECURE VIEWER ANTI-COPY / ANTI-PRINT ==================== */
+html.secure-viewer-locked,
+html.secure-viewer-locked * {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+html.secure-viewer-locked img {
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+}
+
+@media print {
+  html.secure-viewer-locked body {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

@@ -38,6 +38,7 @@ import {
   ScanSearch,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Square,
   Unlock,
   Wifi,
@@ -64,6 +65,7 @@ import { KhatamProposalBrochurePages } from './components/KhatamProposalBrochure
 import { KhatamCircularHubPortal } from './components/KhatamCircularHubPortal';
 import { OrbitalProposalDial } from './components/OrbitalProposalDial';
 import { SpotlightFocusTool } from './components/SpotlightFocusTool';
+import { SecureContentGuard } from './components/SecureContentGuard';
 import {
   KHATAM_PROPOSALS,
   KhatamProposalDocument,
@@ -167,9 +169,15 @@ const BUILD_LOCKED_DOC_ID =
       ? 'GITHUB_PAGES_AUTO_LOCK'
       : '';
 
+const IS_SECURE_VIEWER =
+  (typeof import.meta !== 'undefined' &&
+    import.meta.env?.VITE_SECURE_VIEWER === 'true') ||
+  isTauriDesktop();
+
 const IS_BUILD_SADRA_ONLY =
   (typeof import.meta !== 'undefined' &&
     import.meta.env?.VITE_ORG_MODE === 'sadra') ||
+  IS_SECURE_VIEWER ||
   (typeof window !== 'undefined' &&
     window.location.pathname.toLowerCase().includes('sadra'));
 
@@ -185,6 +193,12 @@ function detectInitialViewMode(): ViewMode {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     const v = params.get('view');
+    if (IS_SECURE_VIEWER || IS_BUILD_SADRA_ONLY) {
+      if (v === 'interactive' || v === 'brochure') {
+        return v;
+      }
+      return 'brochure';
+    }
     if (
       v === 'brochure' ||
       v === 'interactive' ||
@@ -203,7 +217,7 @@ function detectInitialViewMode(): ViewMode {
       return 'hub';
     }
   }
-  if (BUILD_LOCKED_DOC_ID) {
+  if (IS_SECURE_VIEWER || IS_BUILD_SADRA_ONLY || BUILD_LOCKED_DOC_ID) {
     return 'brochure';
   }
   return 'brochure';
@@ -591,6 +605,7 @@ export default function App() {
 
   const handleAdminPasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (IS_SECURE_VIEWER) return;
     const trimmed = adminPasswordInput.trim();
     const normalizedDigits = trimmed.replace(/[۰-۹]/g, (d) =>
       String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
@@ -989,6 +1004,7 @@ export default function App() {
   }, [protocolCategory]);
 
   const handleCopyShareUrl = (targetView: 'brochure' | 'protocol') => {
+    if (IS_SECURE_VIEWER) return;
     const targetDoc =
       targetView === 'protocol' && protocolProfile === 'oil-gas-exec'
         ? OIL_GAS_EXEC_25H_ID
@@ -1002,12 +1018,14 @@ export default function App() {
   };
 
   const handleDirectBrowserPrint = () => {
+    if (IS_SECURE_VIEWER) return;
     if (typeof window !== 'undefined') {
       window.print();
     }
   };
 
   const handleExportProtocolPdf = async () => {
+    if (IS_SECURE_VIEWER) return;
     if (isExportingPdf || isExportingPptx) return;
     setIsExportingPdf(true);
     setExportProgress('در حال آماده‌سازی فایل PDF پروتکل برگزاری دوره (A4)...');
@@ -1045,6 +1063,7 @@ export default function App() {
   };
 
   const handlePrint = async () => {
+    if (IS_SECURE_VIEWER) return;
     if (viewMode === 'protocol') {
       await handleExportProtocolPdf();
       return;
@@ -1100,6 +1119,7 @@ export default function App() {
   };
 
   const handleExportPptx = async () => {
+    if (IS_SECURE_VIEWER) return;
     if (isExportingPptx || isExportingPdf) return;
     if (isAdminUnlocked) {
       handleSaveAllFromToolbar();
@@ -1132,6 +1152,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#0F172A] flex flex-col">
+      {/* ==================== SECURE CONTENT GUARD (ANTI-SCREENSHOT / ANTI-COPY) ==================== */}
+      <SecureContentGuard
+        enabled={IS_SECURE_VIEWER}
+        recipientLabel="شرکت صنعتی دریایی ایران (صدرا)"
+      />
+
       {/* ==================== ARCHITECTURAL ENGINEERING CORPORATE HEADER ==================== */}
       <header className="no-print sticky top-0 z-40 shadow-[0_10px_30px_rgba(7,25,40,0.28)]">
         <div className="relative overflow-hidden bg-gradient-to-l from-[#091E30] via-[#13354F] to-[#1B4662] text-white px-5 lg:px-10 py-3 flex items-center justify-between gap-4">
@@ -1399,48 +1425,57 @@ export default function App() {
               aria-hidden="true"
               className="hidden xl:block h-8 w-[2px] bg-gradient-to-b from-transparent via-[#37A3DC]/70 to-transparent -skew-x-12 ml-1"
             />
-            <button
-              type="button"
-              onClick={handleExportPptx}
-              disabled={isExportingPptx || isExportingPdf}
-              className="hidden md:flex px-3.5 py-2 text-xs font-bold text-[#0F172A] bg-amber-400 hover:bg-amber-300 disabled:opacity-75 rounded-lg transition-colors whitespace-nowrap shrink-0 items-center gap-1.5 cursor-pointer shadow-sm"
-              title="دانلود فایل پاورپوینت قابل ویرایش (.pptx)"
-            >
-              {isExportingPptx ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>{exportProgress || 'در حال ساخت پاورپوینت...'}</span>
-                </>
-              ) : (
-                <>
-                  <Presentation className="w-3.5 h-3.5" />
-                  <span>خروجی پاورپوینت</span>
-                </>
-              )}
-            </button>
+            {IS_SECURE_VIEWER ? (
+              <div className="px-3.5 py-2 text-xs font-bold text-emerald-200 bg-emerald-500/15 border border-emerald-400/35 rounded-lg whitespace-nowrap shrink-0 flex items-center gap-1.5 select-none">
+                <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span>نسخه امن مشاهده (ضداسکرین‌شات و ضدکپی)</span>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportPptx}
+                  disabled={isExportingPptx || isExportingPdf}
+                  className="hidden md:flex px-3.5 py-2 text-xs font-bold text-[#0F172A] bg-amber-400 hover:bg-amber-300 disabled:opacity-75 rounded-lg transition-colors whitespace-nowrap shrink-0 items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="دانلود فایل پاورپوینت قابل ویرایش (.pptx)"
+                >
+                  {isExportingPptx ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{exportProgress || 'در حال ساخت پاورپوینت...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Presentation className="w-3.5 h-3.5" />
+                      <span>خروجی پاورپوینت</span>
+                    </>
+                  )}
+                </button>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              disabled={isExportingPdf || isExportingPptx}
-              className="px-3.5 sm:px-4 py-2 text-xs font-bold text-white bg-[#0284C7] hover:bg-[#37A3DC] disabled:opacity-75 rounded-lg border border-sky-300/35 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              {isExportingPdf ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>{exportProgress || 'در حال ساخت PDF...'}</span>
-                </>
-              ) : (
-                <>
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>
-                    {viewMode === 'protocol'
-                      ? 'دانلود PDF پروتکل A4'
-                      : 'دانلود PDF کاتالوگ A4'}
-                  </span>
-                </>
-              )}
-            </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  disabled={isExportingPdf || isExportingPptx}
+                  className="px-3.5 sm:px-4 py-2 text-xs font-bold text-white bg-[#0284C7] hover:bg-[#37A3DC] disabled:opacity-75 rounded-lg border border-sky-300/35 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  {isExportingPdf ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{exportProgress || 'در حال ساخت PDF...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>
+                        {viewMode === 'protocol'
+                          ? 'دانلود PDF پروتکل A4'
+                          : 'دانلود PDF کاتالوگ A4'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
 
             <div className="hidden sm:block h-8 w-px bg-white/20" />
 
@@ -1608,7 +1643,9 @@ export default function App() {
                 <FileText className="w-3.5 h-3.5" />
                 <span>
                   {activeProposal
-                    ? 'کاتالوگ ۲۲ صفحه‌ای (A4)'
+                    ? IS_BUILD_SADRA_ONLY
+                      ? 'کاتالوگ رسمی (A4)'
+                      : 'کاتالوگ ۲۲ صفحه‌ای (A4)'
                     : 'کاتالوگ ۸ صفحه‌ای (A4)'}
                 </span>
               </button>
@@ -1675,38 +1712,39 @@ export default function App() {
               )}
 
             {/* Admin Login / Edit Mode Trigger Button */}
-            {!isAdminUnlocked ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAdminLoginBar((prev) => !prev);
-                  setAdminPasswordError('');
-                }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
-                  showAdminLoginBar
-                    ? 'bg-amber-400 text-slate-950 border-amber-400'
-                    : 'bg-white/10 hover:bg-white/20 text-amber-300 border-white/15'
-                }`}
-                title="ورود ادمین جهت ویرایش متنی سند (رمز: ۱۲۳)"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>ویرایش متنی ادمین</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAdminEditorModal(true)}
-                className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>پنل ویرایش متنی فعال ✓</span>
-              </button>
-            )}
+            {!IS_SECURE_VIEWER &&
+              (!isAdminUnlocked ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAdminLoginBar((prev) => !prev);
+                    setAdminPasswordError('');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                    showAdminLoginBar
+                      ? 'bg-amber-400 text-slate-950 border-amber-400'
+                      : 'bg-white/10 hover:bg-white/20 text-amber-300 border-white/15'
+                  }`}
+                  title="ورود ادمین جهت ویرایش متنی سند (رمز: ۱۲۳)"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>ویرایش متنی ادمین</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAdminEditorModal(true)}
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>پنل ویرایش متنی فعال ✓</span>
+                </button>
+              ))}
           </div>
         </div>
 
         {/* Admin Password Prompt Bar (Password: 123 / ۱۲۳) */}
-        {showAdminLoginBar && !isAdminUnlocked && (
+        {!IS_SECURE_VIEWER && showAdminLoginBar && !isAdminUnlocked && (
           <div className="bg-[#0B253A] border-t border-white/15 px-6 lg:px-10 py-3">
             <form
               onSubmit={handleAdminPasswordSubmit}
@@ -1762,7 +1800,7 @@ export default function App() {
         )}
 
         {/* Active Admin Editing Toolbar */}
-        {isAdminUnlocked && (
+        {!IS_SECURE_VIEWER && isAdminUnlocked && (
           <div className="bg-gradient-to-l from-[#064E3B] via-[#065F46] to-[#047857] text-white border-t border-white/15 px-6 lg:px-10 py-2.5 shadow-inner">
             <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -2204,67 +2242,73 @@ export default function App() {
                   })()}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  در فایل‌های خروجی (PDF و پاورپوینت)، کد QR روی جلد و تمامی لینک‌های ارتباطی به‌صورت مستقیم فعال هستند.
+                  {IS_SECURE_VIEWER
+                    ? 'این نسخه در حالت مشاهده امن ارائه شده است؛ کپی متن، چاپ، خروجی PDF/پاورپوینت و تصویربرداری از صفحه در سطح سیستم‌عامل مسدود هستند.'
+                    : 'در فایل‌های خروجی (PDF و پاورپوینت)، کد QR روی جلد و تمامی لینک‌های ارتباطی به‌صورت مستقیم فعال هستند.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  disabled={isExportingPdf || isExportingPptx}
-                  className="px-4 py-2.5 text-xs font-bold text-white bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-75 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  {isExportingPdf ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>{exportProgress || 'در حال ساخت PDF...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>
-                        {(() => {
-                          const splitExtra =
-                            activeProposal?.sessionPlan10 &&
-                            activeProposal.sessionPlan10.length > 10
-                              ? 2
-                              : 0;
-                          const pgFa = (
-                            22 -
-                            (activeProposal?.separateProtocolDocument ? 1 : 0) -
-                            (activeProposal?.excludedCoachIds?.length ?? 0) +
-                            splitExtra
-                          )
-                            .toString()
-                            .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-                          return activeProposal?.separateProtocolDocument &&
-                            !activeProposal?.hideProtocolNotice
-                            ? `دانلود مستقیم PDF پروپوزال (${pgFa} صفحه)`
-                            : `دانلود مستقیم PDF (${pgFa} صفحه A4)`;
-                        })()}
-                      </span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportPptx}
-                  disabled={isExportingPptx || isExportingPdf}
-                  className="px-4 py-2.5 text-xs font-bold text-[#0F172A] bg-amber-400 hover:bg-amber-300 disabled:opacity-75 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  {isExportingPptx ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>{exportProgress || 'در حال ساخت پاورپوینت...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Presentation className="w-3.5 h-3.5" />
-                      <span>دانلود پاورپوینت (.pptx)</span>
-                    </>
-                  )}
-                </button>
-                {!activeProposal?.hideProtocolNotice && (
+                {!IS_SECURE_VIEWER && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrint}
+                      disabled={isExportingPdf || isExportingPptx}
+                      className="px-4 py-2.5 text-xs font-bold text-white bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-75 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    >
+                      {isExportingPdf ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>{exportProgress || 'در حال ساخت PDF...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>
+                            {(() => {
+                              const splitExtra =
+                                activeProposal?.sessionPlan10 &&
+                                activeProposal.sessionPlan10.length > 10
+                                  ? 2
+                                  : 0;
+                              const pgFa = (
+                                22 -
+                                (activeProposal?.separateProtocolDocument ? 1 : 0) -
+                                (activeProposal?.excludedCoachIds?.length ?? 0) +
+                                splitExtra
+                              )
+                                .toString()
+                                .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+                              return activeProposal?.separateProtocolDocument &&
+                                !activeProposal?.hideProtocolNotice
+                                ? `دانلود مستقیم PDF پروپوزال (${pgFa} صفحه)`
+                                : `دانلود مستقیم PDF (${pgFa} صفحه A4)`;
+                            })()}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportPptx}
+                      disabled={isExportingPptx || isExportingPdf}
+                      className="px-4 py-2.5 text-xs font-bold text-[#0F172A] bg-amber-400 hover:bg-amber-300 disabled:opacity-75 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    >
+                      {isExportingPptx ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>{exportProgress || 'در حال ساخت پاورپوینت...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Presentation className="w-3.5 h-3.5" />
+                          <span>دانلود پاورپوینت (.pptx)</span>
+                        </>
+                      )}
+                    </button>
+                  </>
+                )}
+                {!IS_SECURE_VIEWER && !activeProposal?.hideProtocolNotice && (
                   <button
                     type="button"
                     onClick={() => {
@@ -2280,26 +2324,27 @@ export default function App() {
                     <span>پروتکل برگزاری دوره</span>
                   </button>
                 )}
-                {(activeDocId === OIL_GAS_EXEC_25H_ID ||
-                  isSadraProposalId(activeDocId)) && (
-                  <button
-                    type="button"
-                    onClick={() => handleCopyShareUrl('brochure')}
-                    className="px-3 py-2.5 text-xs font-bold text-[#1D4760] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedDirectLink ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>لینک کپی شد!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>کپی لینک مجزا</span>
-                      </>
-                    )}
-                  </button>
-                )}
+                {!IS_SECURE_VIEWER &&
+                  (activeDocId === OIL_GAS_EXEC_25H_ID ||
+                    isSadraProposalId(activeDocId)) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareUrl('brochure')}
+                      className="px-3 py-2.5 text-xs font-bold text-[#1D4760] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedDirectLink ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>لینک کپی شد!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>کپی لینک مجزا</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 <button
                   type="button"
                   onClick={() => setViewMode('interactive')}
@@ -2307,7 +2352,8 @@ export default function App() {
                 >
                   نمای وب تعاملی
                 </button>
-                {(!BUILD_LOCKED_DOC_ID || isAdminUnlocked) &&
+                {!IS_SECURE_VIEWER &&
+                  (!BUILD_LOCKED_DOC_ID || isAdminUnlocked) &&
                   activeProposal &&
                   activeProposal.id !== OIL_GAS_EXEC_25H_ID &&
                   !isSadraProposalId(activeProposal.id) && (
@@ -2324,26 +2370,28 @@ export default function App() {
                       <Compass className="w-4 h-4" />
                     </button>
                   )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowUrlConfig((prev) => !prev);
-                    setAdminPasswordError('');
-                  }}
-                  title="تنظیمات آدرس QR کد (محافظت‌شده با رمز عبور)"
-                  className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                    showUrlConfig
-                      ? 'bg-[#1D4760] text-white border-[#1D4760]'
-                      : 'bg-slate-50 text-slate-400 hover:text-slate-700 border-slate-200'
-                  }`}
-                >
-                  <QrCode className="w-4 h-4" />
-                </button>
+                {!IS_SECURE_VIEWER && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUrlConfig((prev) => !prev);
+                      setAdminPasswordError('');
+                    }}
+                    title="تنظیمات آدرس QR کد (محافظت‌شده با رمز عبور)"
+                    className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                      showUrlConfig
+                        ? 'bg-[#1D4760] text-white border-[#1D4760]'
+                        : 'bg-slate-50 text-slate-400 hover:text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <QrCode className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Password-Protected Digital URL & QR Code Configurator */}
-            {showUrlConfig && !isAdminUnlocked && (
+            {!IS_SECURE_VIEWER && showUrlConfig && !isAdminUnlocked && (
               <form
                 onSubmit={handleAdminPasswordSubmit}
                 className="bg-[#F8FAFC] border border-slate-200/90 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-100"
@@ -2531,8 +2579,8 @@ export default function App() {
               setViewMode('protocol');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onPrintPdf={handlePrint}
-            onExportPptx={handleExportPptx}
+            onPrintPdf={IS_SECURE_VIEWER ? undefined : handlePrint}
+            onExportPptx={IS_SECURE_VIEWER ? undefined : handleExportPptx}
             isExportingPptx={isExportingPptx}
             onSelectImage={(src, title) => setLightbox({ src, title })}
             onSelectProposal={(id) => handleSelectDocument(id)}
@@ -3676,7 +3724,7 @@ export default function App() {
       </div>
 
       {/* ==================== ADMIN STRUCTURED DOCUMENT EDITOR MODAL ==================== */}
-      {activeProposal && (
+      {!IS_SECURE_VIEWER && activeProposal && (
         <AdminDocumentEditorModal
           isOpen={showAdminEditorModal}
           onClose={() => setShowAdminEditorModal(false)}
@@ -3862,7 +3910,10 @@ export default function App() {
                 src={lightbox.src}
                 alt={lightbox.title}
                 referrerPolicy="no-referrer"
-                className="max-w-full max-h-[72vh] object-contain rounded-lg"
+                draggable={false}
+                className={`max-w-full max-h-[72vh] object-contain rounded-lg ${
+                  IS_SECURE_VIEWER ? 'select-none pointer-events-none' : ''
+                }`}
               />
             </div>
           </div>

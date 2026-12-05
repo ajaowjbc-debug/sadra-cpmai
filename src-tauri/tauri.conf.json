@@ -1,26 +1,28 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Owj-Khatam-CPMAI",
-  "version": "1.0.0",
-  "identifier": "com.owjbc.khatam.cpmai",
+  "productName": "Sadra-CPMAI-Secure",
+  "version": "1.1.0",
+  "identifier": "com.owjbc.sadra.cpmai.secure",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:3000",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run build:sadra-secure",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "سامانه جامع پروپوزال‌های CPMAI قرارگاه خاتم‌الانبیا (ص) — مشاوران مدیریت اوج",
-        "width": 1440,
-        "height": 900,
-        "minWidth": 1024,
-        "minHeight": 680,
+        "title": "مشاهده امن پروپوزال‌های هوش مصنوعی (CPMAI) — شرکت صنعتی دریایی ایران (صدرا)",
+        "width": 1380,
+        "height": 880,
+        "minWidth": 960,
+        "minHeight": 640,
         "center": true,
         "maximized": true,
-        "resizable": true
+        "resizable": true,
+        "contentProtected": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-print-preview"
       }
     ],
     "security": {
@@ -32,8 +34,8 @@
     "targets": "all",
     "publisher": "Owj Business Management Consultants",
     "category": "Business",
-    "shortDescription": "Khatam al-Anbiya CPMAI AI Bootcamp Proposal Suite by Owj Consultants",
-    "longDescription": "Offline desktop edition of the 9-Holding Khatam al-Anbiya CPMAI v8 Proposal Suite and Damavand Protocol by Owj Business Management Consultants, including Circular Hub, Rotary Dial, Spotlight Focus, Admin Editor, Vector PDF and PowerPoint exports.",
+    "shortDescription": "SADRA Protected CPMAI AI Bootcamp Proposal Viewer (96h / 44h / 128h)",
+    "longDescription": "Offline content-protected desktop viewer for the three exclusive CPMAI AI Bootcamp proposals prepared for Iran Marine Industrial Company (SADRA), featuring OS-level anti-screenshot capture protection, anti-copy guard, and complete PDF/PPTX/Print/Admin lockdown.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -43,7 +45,7 @@
     ],
     "windows": {
       "webviewInstallMode": {
-        "type": "embedBootstrapper"
+        "type": "downloadBootstrapper"
       },
       "nsis": {
         "installMode": "currentUser",

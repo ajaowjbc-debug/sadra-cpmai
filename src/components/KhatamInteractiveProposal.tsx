@@ -39,7 +39,7 @@ interface KhatamInteractiveProposalProps {
   digitalQrDataUrl: string;
   onSwitchToBrochure: () => void;
   onOpenProtocol?: () => void;
-  onPrintPdf: () => void;
+  onPrintPdf?: () => void;
   onExportPptx?: () => void;
   isExportingPptx?: boolean;
   onSelectImage: (src: string, title: string) => void;
@@ -106,10 +106,12 @@ export const KhatamInteractiveProposal: React.FC<
   const visibleCoaches = SENIOR_COACHES_DATA.filter(
     (coach) => !excludedCoaches.includes(coach.id)
   );
+  const splitExtra =
+    proposal.sessionPlan10 && proposal.sessionPlan10.length > 10 ? 2 : 0;
   const removedPagesCount =
     (proposal.separateProtocolDocument ? 1 : 0) +
     (SENIOR_COACHES_DATA.length - visibleCoaches.length);
-  const brochurePageCountFa = (22 - removedPagesCount)
+  const brochurePageCountFa = (22 - removedPagesCount + splitExtra)
     .toString()
     .replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
@@ -211,14 +213,16 @@ export const KhatamInteractiveProposal: React.FC<
                     <FileText className="w-4 h-4" />
                     <span>مشاهده کاتالوگ {brochurePageCountFa} صفحه‌ای چاپی (A4)</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={onPrintPdf}
-                    className="px-5 py-3.5 text-xs sm:text-sm font-bold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer shadow-sm"
-                  >
-                    <Printer className="w-4 h-4" />
-                    <span>دانلود مستقیم PDF پروپوزال ({brochurePageCountFa} صفحه)</span>
-                  </button>
+                  {onPrintPdf && (
+                    <button
+                      type="button"
+                      onClick={onPrintPdf}
+                      className="px-5 py-3.5 text-xs sm:text-sm font-bold text-white bg-[#0284C7] hover:bg-[#0369A1] rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer shadow-sm"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>دانلود مستقیم PDF پروپوزال ({brochurePageCountFa} صفحه)</span>
+                    </button>
+                  )}
                   {onExportPptx && (
                     <button
                       type="button"

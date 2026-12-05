@@ -1,12 +1,12 @@
-name: Build Tauri Desktop Installers
+name: Build Sadra Secure Desktop Installers
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g. v1.0.0)'
+        description: 'Release tag name (e.g. v1.1.0)'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.1.0'
   push:
     tags:
       - 'v*'
@@ -21,13 +21,13 @@ jobs:
       matrix:
         include:
           - platform: windows-latest
-            artifact_name: Owj-Khatam-CPMAI-Windows-Installer
+            artifact_name: Sadra-CPMAI-Secure-Windows-Installer
             args: ''
           - platform: macos-latest
-            artifact_name: Owj-Khatam-CPMAI-macOS-Installer
+            artifact_name: Sadra-CPMAI-Secure-macOS-Installer
             args: ''
           - platform: ubuntu-22.04
-            artifact_name: Owj-Khatam-CPMAI-Linux-Installer
+            artifact_name: Sadra-CPMAI-Secure-Linux-Installer
             args: ''
 
     runs-on: ${{ matrix.platform }}
@@ -41,8 +41,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
 
       - name: Install Linux Tauri system dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -59,20 +67,22 @@ jobs:
             libfuse2
 
       - name: Install frontend dependencies
-        run: npm install --legacy-peer-deps
+        run: bun install
 
-      - name: Build Tauri installers and publish Release
+      - name: Build Tauri app & installers
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPIMAGE_EXTRACT_AND_RUN: 1
+          VITE_ORG_MODE: sadra
+          VITE_SECURE_VIEWER: 'true'
         with:
           tagName: ${{ github.event.inputs.release_tag || github.ref_name }}
-          releaseName: 'Owj Khatam CPMAI Desktop ${{ github.event.inputs.release_tag || github.ref_name }}'
+          releaseName: 'Sadra CPMAI Secure Desktop ${{ github.event.inputs.release_tag || github.ref_name }}'
           releaseBody: |
-            ### نسخه نصبی دسکتاپ سامانه جامع پروپوزال‌های CPMAI قرارگاه خاتم‌الانبیا (ص)
-            ساخته‌شده با **Tauri v2** با حفظ ۱۰۰٪ امکانات نسخه وب و اجرای کامل آفلاین:
-            - **Windows**: فایل نصبی `Owj-Khatam-CPMAI_1.0.0_x64-setup.exe` (NSIS) و `Owj-Khatam-CPMAI_1.0.0_x64_en-US.msi`
+            ### نسخه دسکتاپ امن پروپوزال‌های اختصاصی شرکت صنعتی دریایی ایران (صدرا)
+            ساخته‌شده با **Tauri v2** به‌همراه محافظت بومی سیستم‌عامل در برابر اسکرین‌شات، ضبط صفحه، کپی متن و خروجی فایل (۹۶، ۴۴ و ۱۲۸ ساعته):
+            - **Windows**: فایل نصبی `Sadra-CPMAI-Secure_1.1.0_x64-setup.exe` (NSIS) و `.msi`
             - **macOS**: فایل نصبی `.dmg`
             - **Linux**: فایل نصبی `.deb` و `.AppImage`
           releaseDraft: false
